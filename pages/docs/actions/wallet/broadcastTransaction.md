@@ -24,7 +24,7 @@ const unsigned = await walletClient.buildSendTrx({
 const signed = await walletClient.signTransaction({ transaction: unsigned })
 
 const { txid } = await walletClient.broadcastTransaction({
-  signedTransaction: signed,
+  transaction: signed,
 })
 ```
 
@@ -35,9 +35,9 @@ const { txid } = await walletClient.broadcastTransaction({
 | Field         | Type                  | Meaning                                        |
 | ------------- | --------------------- | ---------------------------------------------- |
 | `txid`        | `string`              | The transaction id                              |
-| `result`      | `boolean`             | The node's acknowledgement — a rejection throws |
-| `code`        | `string`              | The node's response code                        |
-| `message`     | `string`              | The node's message, hex-decoded when decodable  |
+| `result`      | `boolean`, optional   | The node's acknowledgement when echoed          |
+| `code`        | `string`, optional    | The node's response code                        |
+| `message`     | `string`, optional    | The node's message, hex-decoded when decodable  |
 | `transaction` | `SignableTransaction` | The transaction that was sent                   |
 
 :::warning
@@ -49,7 +49,7 @@ tviem does not rewrite either spelling.
 
 ## Parameters
 
-### signedTransaction
+### transaction
 
 - **Type:** `SignableTransaction`
 
@@ -70,9 +70,9 @@ Because the transaction is just data, the signing step can happen anywhere — a
 hardware wallet, an offline machine, a co-signer service:
 
 ```ts twoslash
-// @noErrors
 <!--@include: ../../../../snippets/walletClient.ts-->
-declare const device: { sign: (tx: unknown) => Promise<any> }
+import type { SignableTransaction } from '@tronweb3/tviem'
+declare const device: { sign: (tx: SignableTransaction) => Promise<SignableTransaction> }
 // ---cut---
 const unsigned = await walletClient.buildSendTrx({
   to: 'TRecipientAccountDemoxxxxxxxxxxxxx',
@@ -83,7 +83,7 @@ const unsigned = await walletClient.buildSendTrx({
 const signed = await device.sign(unsigned)
 
 const { txid } = await walletClient.broadcastTransaction({
-  signedTransaction: signed,
+  transaction: signed,
 })
 ```
 
@@ -126,7 +126,7 @@ const unsigned = await walletClient.buildSendTrx({
 const signed = await walletClient.signTransaction({ transaction: unsigned })
 
 const { txid } = await walletClient.broadcastHex({
-  transaction: toBroadcastHex(signed),
+  serializedTransaction: toBroadcastHex(signed),
 })
 ```
 
@@ -137,17 +137,17 @@ wallet, a co-signer service. Wire fields tviem's JSON model does not represent
 survive untouched:
 
 ```ts twoslash
-// @noErrors
 <!--@include: ../../../../snippets/walletClient.ts-->
+declare const signedHexFromWallet: string
 // ---cut---
 const { txid } = await walletClient.broadcastHex({
-  transaction: '0a02...',
+  serializedTransaction: signedHexFromWallet,
 })
 ```
 
 ### Parameters
 
-#### transaction
+#### serializedTransaction
 
 - **Type:** `string`
 
@@ -156,6 +156,10 @@ bytes serialized elsewhere. Bare or `0x`-prefixed, any case. It must carry
 exactly one `raw_data` and at least one signature; anything else is refused
 before a request is sent.
 
+Both broadcast actions throw `InvalidParameterError` if their required input
+is missing. A node rejection throws `TronBroadcastError`, which exposes the
+response `code` and transaction `txid` when present.
+
 ### Returns
 
 `BroadcastHexReturnType`
@@ -163,10 +167,10 @@ before a request is sent.
 | Field         | Type      | Meaning                                                     |
 | ------------- | --------- | ----------------------------------------------------------- |
 | `txid`        | `string`  | The transaction id, computed locally from the relayed bytes |
-| `result`      | `boolean` | The node's acknowledgement — a rejection throws             |
-| `code`        | `string`  | The node's response code                                    |
-| `message`     | `string`  | The node's message, hex-decoded when decodable              |
-| `transaction` | `unknown` | The node's own decoding of the bytes, when echoed           |
+| `result`      | `boolean`, optional | The node's acknowledgement when echoed           |
+| `code`        | `string`, optional  | The node's response code                         |
+| `message`     | `string`, optional  | The node's message, hex-decoded when decodable    |
+| `transaction` | `unknown`, optional | The node's own decoding of the bytes, when echoed |
 
 ## Related
 

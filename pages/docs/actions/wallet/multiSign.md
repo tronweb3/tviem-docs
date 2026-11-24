@@ -31,21 +31,19 @@ const unsigned = await walletClient.buildSendTrx({
 // 2. Each signer adds their signature.
 const once = await walletClient.multiSign({
   transaction: unsigned,
-  privateKey:
-    '0x0000000000000000000000000000000000000000000000000000000000000001',
-  permissionId: 2,
 })
 
+const second = privateKeyToAccount(
+  '0x0000000000000000000000000000000000000000000000000000000000000002',
+)
 const twice = await walletClient.multiSign({
   transaction: once,
-  privateKey:
-    '0x0000000000000000000000000000000000000000000000000000000000000002',
-  permissionId: 2,
+  account: second,
 })
 
 // 3. Broadcast once the threshold is met.
 const { txid } = await walletClient.broadcastTransaction({
-  signedTransaction: twice,
+  transaction: twice,
 })
 ```
 
@@ -54,11 +52,6 @@ passes it through `multiSign` and hands it on.
 
 :::warning
 The keys above are counting placeholders (`0x…0001`, `0x…0002`).
-
-`multiSign` is the one action that takes a **raw private key** rather than an
-[Account](/docs/accounts/intro), so a real key is live at the call site. Fetch it
-from your secret store immediately before the call rather than threading it
-through configuration or your own objects.
 
 The sample also shows two signers in one process, which is what a multi-signature
 account exists to avoid. In a real setup each key lives with its own holder and
@@ -71,9 +64,9 @@ Before broadcasting, ask the node whether the accumulated weight clears the
 threshold:
 
 ```ts twoslash
-// @noErrors
 <!--@include: ../../../../snippets/clients.ts-->
-declare const signedTransaction: any
+import type { SignableTransaction } from '@tronweb3/tviem'
+declare const signedTransaction: SignableTransaction
 // ---cut---
 const weight = await publicClient.getSignWeight({
   transaction: signedTransaction,
@@ -82,10 +75,18 @@ const weight = await publicClient.getSignWeight({
 const approved = await publicClient.getApprovedList({
   transaction: signedTransaction,
 })
+
+const hasEnoughWeight =
+  weight.permission !== undefined &&
+  weight.currentWeight >= weight.permission.threshold
 ```
 
-`getSignWeight` returns the accumulated weight against the permission's
-threshold; `getApprovedList` returns the addresses that have already signed.
+`getSignWeight` can return `NOT_ENOUGH_PERMISSION` while signatures are
+still being collected. `getApprovedList` returns the addresses that have
+already signed. Both actions require a built transaction with `txID` and
+`raw_data_hex` and throw `MissingFieldError` if either is absent. When the
+node echoes a different transaction, they throw `TransactionMismatchError`.
+The `transaction` they return is the local, canonicalized copy.
 
 ## Returns
 
@@ -101,35 +102,50 @@ The transaction with one more signature attached.
 
 The transaction to co-sign — fresh, or already carrying other signatures.
 
-### privateKey
+### account (optional)
+
+- **Type:** `TronAccount | Address`
+
+A signing account with a `multiSign` method. Defaults to the Client's hoisted
+account. A custom account must supply the method to co-sign.
+
+### privateKey (optional)
 
 - **Type:** `Hex | string`
 
-A signer's secp256k1 private key, `0x`-prefixed or bare hex.
-
-Note this takes a **key**, not an Account — multi-signature flows usually
-assemble signatures from several separate key holders rather than from one
-hoisted account.
+A signer's secp256k1 private key, `0x`-prefixed or bare hex. An explicit key
+takes precedence over the Client's account. Pass at most one of the
+per-call `account` and `privateKey` options.
 
 ### permissionId (optional)
 
 - **Type:** `number`
 
-The permission the signature is made under. It must match the permission the
-transaction was built with — a mismatch produces a signature the chain will not
-count.
+Defaults to the permission ID already in the transaction, or `0` for the
+owner permission when no ID was set. An explicit ID must match an already
+bound permission. On the SDK signing path, a nonzero ID can bind an unsigned
+transaction that has no permission yet. This changes its bytes and `txID`.
+Use the transaction returned by `multiSign` for subsequent signatures.
+An invalid or mismatched permission ID, or an attempt to bind after signing,
+throws `PermissionError`.
 
 ## Setting up permissions
 
-Changing an account's permission structure is its own action:
+Use `permissionName` to name owner, witness and active permissions. Supply the
+complete permission set because this action replaces it.
 
 ```ts twoslash
-// @noErrors
 <!--@include: ../../../../snippets/walletClient.ts-->
+import type { AccountPermissionUpdateParameters } from '@tronweb3/tviem'
+declare const actives: AccountPermissionUpdateParameters['actives']
 // ---cut---
-await walletClient.accountPermissionUpdate({
-  owner: { /* … */ },
-  actives: [ /* … */ ],
+const unsigned = await walletClient.buildAccountPermissionUpdate({
+  owner: {
+    permissionName: 'owner',
+    threshold: 1n,
+    keys: [{ address: account.address, weight: 1n }],
+  },
+  actives,
 })
 ```
 

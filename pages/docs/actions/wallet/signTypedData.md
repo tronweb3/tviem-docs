@@ -38,7 +38,8 @@ const signature = await walletClient.signTypedData({
 
 ## Returns
 
-`Signature`
+`Hex`. A `0x`-prefixed 65-byte signature. Use `parseSignature` to access the
+signature components.
 
 ## Parameters
 
@@ -126,7 +127,21 @@ const signature = await walletClient.signTypedData({
 
 ### account (optional)
 
-- **Type:** `TronAccount | AccountKey`
+- **Type:** `TronAccount | Address`
+
+The signer. It must resolve to an account with `type: 'local'` and defaults
+to the Client's hoisted account.
+
+## Errors and verification
+
+Use `TypedDataError.path`, when present, to locate an invalid or missing field.
+For example, `Order.items[0].amount` identifies the first item's amount. The
+same validation is used by `hashTypedData` and the private-key
+`signTypedData` utility.
+
+Use `verifyTypedData` with the original typed data, the expected address and
+the signature. Like `verifyMessage`, it accepts hex, bytes or components
+`{ r, s, v }` or `{ r, s, yParity }`.
 
 ## Related
 
