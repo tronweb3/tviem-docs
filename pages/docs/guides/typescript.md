@@ -166,6 +166,14 @@ const decimals = await publicClient.readContract({
 const display = formatUnits(balance, Number(decimals))
 ```
 
+## TRON contract types
+
+The ABI helper types and actions use the same mapping. Address inputs use
+`AddressInput`, decoded addresses use Base58Check `Address`, and integer
+inputs accept `bigint | number`. With a literal ABI, contract event arguments
+and the indexed filter fields are also inferred. See
+[`getLogs`](/docs/actions/public/getLogs) for narrowing a decoded log.
+
 ## Chains keep their literal types
 
 [`defineChain`](/docs/chains/defineChain) preserves what you pass, so chain
