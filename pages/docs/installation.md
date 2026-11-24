@@ -29,19 +29,21 @@ bun i @tronweb3/tviem
 
 ## Entrypoints
 
-tviem ships four entrypoints. Everything in the sub-entrypoints is also
-re-exported from the root, so `@tronweb3/tviem` alone is enough — the subpaths
-exist to keep imports legible.
+tviem ships a root entry point and four purpose-specific subpaths.
 
 | Import path                | Contents                                              |
 | -------------------------- | ----------------------------------------------------- |
 | `@tronweb3/tviem`          | Clients, transports, actions, accounts, utils, errors  |
 | `@tronweb3/tviem/chains`   | `mainnet`, `nile`, `shasta`, `defineChain`             |
-| `@tronweb3/tviem/accounts` | Account constructors and key generation                |
+| `@tronweb3/tviem/accounts` | Account constructors, key generation and private-key signing utilities |
 | `@tronweb3/tviem/actions`  | Tree-shakeable standalone actions                      |
 | `@tronweb3/tviem/utils`    | Address, unit, encoding and hashing helpers            |
 
 Both ESM and CommonJS builds are published, with declaration files for each.
+
+Import `signMessage`, `signTypedData` and `signTransaction` from the root or
+`/actions` to call them with a client. Import the same names from `/accounts`
+to sign directly with a private key.
 
 ## TypeScript
 
