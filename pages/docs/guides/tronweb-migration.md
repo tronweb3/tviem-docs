@@ -124,7 +124,7 @@ const unsigned = await walletClient.buildSendTrx({
 })
 const signed = await walletClient.signTransaction({ transaction: unsigned })
 const result = await walletClient.broadcastTransaction({
-  signedTransaction: signed,
+  transaction: signed,
 })
 ```
 

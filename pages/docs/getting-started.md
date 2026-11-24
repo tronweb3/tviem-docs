@@ -167,8 +167,9 @@ const { txID } = await walletClient.writeContract({
 })
 ```
 
-`feeLimit` caps what you are willing to burn on energy for this call. Without
-it the node applies its own default, which may be lower than your call needs.
+`feeLimit` caps what you are willing to burn on energy for this call. tviem
+uses 150 TRX when you omit it. See [`estimateEnergy`](/docs/actions/public/estimateEnergy)
+to size a positive limit for this call.
 
 ## Next steps
 

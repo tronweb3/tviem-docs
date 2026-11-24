@@ -71,7 +71,7 @@ const unsigned = await walletClient.buildSendTrx({
 // Show `unsigned` to the user. If they approve:
 const signed = await walletClient.signTransaction({ transaction: unsigned })
 const { txid } = await walletClient.broadcastTransaction({
-  signedTransaction: signed,
+  transaction: signed,
 })
 ```
 
@@ -86,24 +86,30 @@ never has to be the machine that signs — and neither needs to be online at the
 same time.
 
 ```ts twoslash
-// @noErrors
 <!--@include: ../../../snippets/clients.ts-->
-declare const airgapped: { sign: (tx: unknown) => any }
+import type { SignableTransaction } from '@tronweb3/tviem'
+declare const airgapped: { sign: (tx: SignableTransaction) => Promise<SignableTransaction> }
 // ---cut---
+import { deriveRefBlockParams } from '@tronweb3/tviem'
+
 // Online machine: fetch a reference.
 const block = await publicClient.getNowBlock()
+const blockHeader = {
+  ...deriveRefBlockParams(block.number, block.blockID),
+  timestamp: block.timestamp,
+  expiration: block.timestamp + 3_600_000n,
+}
 
 // Air-gapped machine: build and sign against it.
 const unsigned = await walletClient.buildSendTrx({
   to: 'TRecipientAccountDemoxxxxxxxxxxxxx',
   amount: 1_000_000n,
-  blockHeader: block,
-  expirationMs: 60 * 60 * 1000,
+  blockHeader,
 })
-const signed = airgapped.sign(unsigned)
+const signed = await airgapped.sign(unsigned)
 
 // Online machine: broadcast.
-await walletClient.broadcastTransaction({ signedTransaction: signed })
+await walletClient.broadcastTransaction({ transaction: signed })
 ```
 
 The same trick makes batching cheap: fetch one reference, build many
@@ -147,9 +153,9 @@ Signatures accumulate on the transaction, so it can travel between signers.
 Do not guess at the threshold — ask the node:
 
 ```ts twoslash
-// @noErrors
 <!--@include: ../../../snippets/clients.ts-->
-declare const partiallySigned: any
+import type { SignableTransaction } from '@tronweb3/tviem'
+declare const partiallySigned: SignableTransaction
 // ---cut---
 const weight = await publicClient.getSignWeight({
   transaction: partiallySigned,
@@ -166,15 +172,10 @@ the same signer twice.
 
 ### Configuring permissions
 
-```ts twoslash
-// @noErrors
-<!--@include: ../../../snippets/walletClient.ts-->
-// ---cut---
-await walletClient.accountPermissionUpdate({
-  owner: { /* … */ },
-  actives: [ /* … */ ],
-})
-```
+Pass the complete permission set to `accountPermissionUpdate`. Use
+`permissionName` on the owner, witness and each active permission. See
+[Setting up permissions](/docs/actions/wallet/multiSign#setting-up-permissions)
+for an unsigned build you can inspect before broadcasting.
 
 :::warning
 A permission update that sets a threshold no combination of your keys can reach
