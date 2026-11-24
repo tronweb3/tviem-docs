@@ -5,7 +5,8 @@ title: getLogs
 
 # getLogs
 
-Fetches event logs from the event service, decoded against an ABI.
+Fetches event logs through the FullNode's `eth_getLogs` JSON-RPC method.
+Pass event fragments to decode the matching logs.
 
 ## Usage
 
@@ -19,7 +20,12 @@ the event's inputs:
 const logs = await publicClient.getLogs({
   address: 'TTokenContractDemoxxxxxxxxxxxxxxxx',
   event: trc20Abi[4],
+  strict: true,
 })
+
+for (const log of logs) {
+  log.args.value
+}
 ```
 
 Without an event, you get raw logs for the address:
@@ -34,16 +40,19 @@ const logs = await publicClient.getLogs({
 
 ## Returns
 
-`Log[]`
+`GetLogsReturnType`. With literal `event` or `events` fragments, each log has
+an inferred `eventName` and matching `args`. When you pass several events,
+narrow on `eventName` to access that event's arguments.
 
 ## Parameters
 
 ### address (optional)
 
-- **Type:** `` `T${string}` | readonly `T${string}`[] ``
+- **Type:** `AddressInput | readonly AddressInput[]`
 
-Restrict to logs emitted by these contracts. Public nodes cap the list at 1000
-entries.
+Restrict to logs emitted by these contracts. Pass at least one address when
+using a list. An empty list throws `InvalidParameterError`. Omit `address`
+to query any contract. Public nodes cap the list at 1000 entries.
 
 ```ts twoslash
 <!--@include: ../../../../snippets/publicClient.ts-->
@@ -62,9 +71,17 @@ const logs = await publicClient.getLogs({
 
 A single event fragment to filter on and decode against.
 
+### events (optional)
+
+- **Type:** `readonly AbiEvent[]`
+
+An alternative to `event` for matching multiple event selectors. When
+fragments share a selector, tviem tries each in ABI order and uses the
+first exact decode.
+
 ### args (optional)
 
-- **Type:** `readonly unknown[] | Record<string, unknown>`
+- **Type:** inferred from the single `event` fragment
 
 Indexed argument filter — positional over the event's indexed inputs, or keyed
 by name. An array entry is an OR-list of alternatives; `null` or `undefined`
@@ -93,14 +110,25 @@ be read from a decoded log but not filtered on.
 
 Drop logs that do not decode exactly against the event ABI, instead of returning
 them partially decoded. Useful when several contracts share a topic signature
-but differ in their non-indexed data.
+but differ in their non-indexed data. With a literal event and `strict: true`,
+the decoded arguments are typed as present.
 
 ### topics (optional)
 
-- **Type:** `readonly string[]`
+- **Type:** `readonly LogTopic[]`
 
-Raw topic filter, as an alternative to `event` + `args`. Mutually exclusive with
-them.
+Raw topic filter, as an alternative to `event` or `events`. An array selects
+any of its values at that topic position. Use `null` as a wildcard.
+
+### fromBlock / toBlock (optional)
+
+Inclusive block bounds. Accept heights or the tags `'latest'`, `'earliest'`
+and `'finalized'`. Without bounds the node defaults to `'latest'`.
+
+### blockHash (optional)
+
+Use a block hash to query a single block. This option is mutually exclusive
+with `fromBlock` and `toBlock`.
 
 ## Related
 

@@ -29,6 +29,11 @@ not propagated yet, or (with `confirmed: true`) has not solidified.
 The `ret` array carries the coarse result TRON attaches to a transaction, with
 `contractRet` such as `'SUCCESS'` or `'REVERT'`.
 
+tviem decodes `raw_data` from the transaction bytes. Narrow each decoded
+contract on its `type` before reading its parameters. If the returned
+transaction does not match the requested hash, the action throws
+`TransactionMismatchError`.
+
 ```ts twoslash
 <!--@include: ../../../../snippets/publicClient.ts-->
 // ---cut---
@@ -41,8 +46,17 @@ if (transaction === null) {
 } else {
   transaction.txID
   transaction.ret?.[0]?.contractRet
+
+  const contract = transaction.raw_data.contract[0]
+  if (contract?.type === 'TransferContract') {
+    contract.parameter.value.amount
+  }
 }
 ```
+
+Decoded `int64` fields are numbers when representable without precision loss
+and decimal strings for larger values. Use `RawDataInput` when assembling
+transactions with `bigint` inputs for serialization.
 
 ## Parameters
 
