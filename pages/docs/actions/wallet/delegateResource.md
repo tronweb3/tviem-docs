@@ -76,7 +76,7 @@ How long the lock lasts, in blocks. With TRON's 3-second blocks, one day is
 
 ### account (optional)
 
-- **Type:** `TronAccount | AccountKey`
+- **Type:** `TronAccount | Address`
 
 ### blockHeader (optional)
 

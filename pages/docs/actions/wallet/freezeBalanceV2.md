@@ -49,11 +49,13 @@ A plain TRX transfer needs bandwidth only. A TRC-20 transfer needs both.
 
 ### account (optional)
 
-- **Type:** `TronAccount | AccountKey`
+- **Type:** `TronAccount | Address`
 
 ### memo (optional)
 
 - **Type:** `Hex | ByteArray`
+
+Pass `0x`-prefixed hex or raw bytes.
 
 ### expirationMs (optional)
 
