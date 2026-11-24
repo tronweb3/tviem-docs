@@ -80,9 +80,9 @@ Required when the function takes arguments, omitted when it does not.
 
 - **Type:** `bigint`
 
-The maximum TRX, in SUN, you are willing to burn buying energy for this call.
-Without it the node applies its own default, which may be below what your call
-needs — in which case the transaction is packed and reverts.
+The maximum SUN you are willing to burn buying energy for this call. tviem
+uses `150_000_000n` (150 TRX) when you omit it. An explicit limit must be
+positive. A transaction can be packed and still revert if its limit is too low.
 
 Size it from [`estimateEnergy`](/docs/actions/public/estimateEnergy):
 
@@ -90,8 +90,6 @@ Size it from [`estimateEnergy`](/docs/actions/public/estimateEnergy):
 <!--@include: ../../../../snippets/clients.ts-->
 <!--@include: ../../../../snippets/trc20Abi.ts-->
 // ---cut---
-import { getEnergyFee } from '@tronweb3/tviem'
-
 const call = {
   address: 'TTokenContractDemoxxxxxxxxxxxxxxxx',
   abi: trc20Abi,
@@ -100,11 +98,16 @@ const call = {
 } as const
 
 const energy = await publicClient.estimateEnergy({ account, ...call })
-const energyFee = getEnergyFee(await publicClient.getChainParameters())
+const { getEnergyFee: energyFee } = await publicClient.getChainParameters()
+if (energyFee === undefined || energyFee <= 0n) {
+  throw new Error('The node did not report a positive energy price')
+}
+
+const feeLimit = (energy * energyFee * 120n) / 100n
 
 await walletClient.writeContract({
   ...call,
-  feeLimit: (energy * energyFee * 120n) / 100n, // [!code focus]
+  feeLimit: feeLimit > 0n ? feeLimit : undefined, // [!code focus]
 })
 ```
 
@@ -112,7 +115,9 @@ await walletClient.writeContract({
 
 - **Type:** `bigint`
 
-TRX to attach to the call, in SUN. Only meaningful for a `payable` function.
+TRX to attach to the call, in SUN. With a typed ABI, `callValue`,
+`callTokenValue` and `tokenId` accept values only for the `payable` overload
+selected by `args`. The same restriction applies to `buildWriteContract`.
 
 ### callTokenValue (optional)
 
@@ -128,11 +133,16 @@ The TRC-10 asset id that `callTokenValue` refers to.
 
 ### account (optional)
 
-- **Type:** `TronAccount | AccountKey`
+- **Type:** `TronAccount | Address`
+
+The write action requires a signing account. A Base58Check address can be
+used as the owner in `buildWriteContract`.
 
 ### memo (optional)
 
 - **Type:** `MemoInput`
+
+Pass `0x`-prefixed hex or raw bytes.
 
 ### expirationMs (optional)
 

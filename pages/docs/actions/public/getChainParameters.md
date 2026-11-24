@@ -24,6 +24,8 @@ const parameters = await publicClient.getChainParameters()
 A map of parameter key to value. Keys are TRON's own names, such as
 `getEnergyFee` and `getTransactionFee`. Parameters the node returns without a
 value (zero-valued) map to `0n`.
+Looking up a key the node did not return yields `undefined`. Check the price
+before using it to set a fee limit.
 
 ```ts twoslash
 <!--@include: ../../../../snippets/publicClient.ts-->
@@ -37,28 +39,6 @@ const energyFee = parameters.getEnergyFee
 const transactionFee = parameters.getTransactionFee
 ```
 
-## Typed shortcuts
-
-Two parameters are needed often enough to have their own getters. They are
-synchronous pure functions over the map you already fetched — not actions, so
-they take the parameters rather than the Client, and fall back to `0n` when the
-key is absent:
-
-```ts twoslash
-<!--@include: ../../../../snippets/publicClient.ts-->
-// ---cut---
-import { getEnergyFee, getTransactionFee } from '@tronweb3/tviem'
-
-const parameters = await publicClient.getChainParameters()
-
-// SUN per unit of energy.
-const energyFee = getEnergyFee(parameters)
-//    ^?
-
-// SUN per byte of bandwidth.
-const bandwidthFee = getTransactionFee(parameters)
-```
-
 ## Parameters
 
 None.
@@ -66,4 +46,4 @@ None.
 ## Related
 
 - [`estimateEnergy`](/docs/actions/public/estimateEnergy) — energy for a
-  specific call, which you price with `getEnergyFee`
+  specific call, which you price with `parameters.getEnergyFee`

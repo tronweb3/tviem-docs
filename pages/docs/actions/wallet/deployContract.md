@@ -10,16 +10,20 @@ Deploys a contract, and returns its address along with the broadcast result.
 ## Usage
 
 ```ts twoslash
-// @noErrors
 <!--@include: ../../../../snippets/walletClient.ts-->
+declare const bytecode: `0x${string}`
 // ---cut---
 const abi = [
-  { type: 'constructor', inputs: [{ name: 'owner', type: 'address' }] },
+  {
+    type: 'constructor',
+    stateMutability: 'nonpayable',
+    inputs: [{ name: 'owner', type: 'address' }],
+  },
 ] as const
 
 const { txID, contractAddress } = await walletClient.deployContract({
   abi,
-  bytecode: '0x60806040...',
+  bytecode,
   args: ['TSenderAccountDemoxxxxxxxxxxxxxxxx'],
   feeLimit: 1_000_000_000n,
 })
@@ -33,11 +37,13 @@ const { txID, contractAddress } = await walletClient.deployContract({
 transaction — it is available immediately, before the deployment has executed.
 That means it is the address the contract *will* have if the deployment
 succeeds, not proof that it did.
+If a wallet rebuilds the transaction before signing, the address is derived
+from the checked signed transaction's `txID`. Use the address returned by
+`deployContract` when confirming the deployment.
 
 Confirm before using it:
 
 ```ts twoslash
-// @noErrors
 <!--@include: ../../../../snippets/clients.ts-->
 declare const abi: readonly []
 declare const bytecode: `0x${string}`
@@ -78,14 +84,16 @@ Constructor arguments. Required when the constructor takes any.
 
 - **Type:** `bigint`
 
-Maximum SUN to burn on energy. Deployments are energy-hungry — a non-trivial
-contract can exceed the node's default limit, so set this explicitly.
+Maximum SUN to burn on energy. tviem uses `150_000_000n` (150 TRX) when you
+omit it. Supply a positive limit if the deployment needs a different cap.
 
 ### callValue (optional)
 
 - **Type:** `bigint`
 
-TRX to send to the constructor, in SUN. Only for a `payable` constructor.
+TRX to send to the constructor, in SUN. With a typed ABI, `callValue`,
+`callTokenValue` and `tokenId` accept values only for a `payable` constructor.
+The same restriction applies to `buildDeployContract`.
 
 ### name (optional)
 
@@ -95,7 +103,16 @@ A contract name recorded on chain, shown by explorers.
 
 ### account (optional)
 
-- **Type:** `TronAccount | AccountKey`
+- **Type:** `TronAccount | Address`
+
+Deployment requires a signing account. A Base58Check address can be used as
+the owner in `buildDeployContract`.
+
+### memo (optional)
+
+- **Type:** `MemoInput`
+
+Pass `0x`-prefixed hex or raw bytes.
 
 ### expirationMs (optional)
 
@@ -108,7 +125,6 @@ A contract name recorded on chain, shown by explorers.
 ## Building without deploying
 
 ```ts twoslash
-// @noErrors
 <!--@include: ../../../../snippets/walletClient.ts-->
 declare const abi: readonly []
 declare const bytecode: `0x${string}`

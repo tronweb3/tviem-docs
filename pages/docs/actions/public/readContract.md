@@ -61,9 +61,12 @@ The contract's Base58Check address.
 
 ### account
 
-- **Type:** `TronAccount | AddressInput`
+- **Type:** `TronAccount | Address`
 
 The caller — the address the node executes the call as (`owner_address`).
+Pass an account object or a Base58Check string. Convert hex caller addresses
+with `toBase58` before calling. The same rule applies to
+`triggerConstantContract` and [`estimateEnergy`](/docs/actions/public/estimateEnergy).
 
 tviem never defaults this: a `view` function's result can depend on who asks
 (`msg.sender`), so guessing a caller would silently return the wrong answer.
