@@ -32,20 +32,18 @@ const { txid } = await walletClient.broadcastTransaction({
 
 `BroadcastTransactionReturnType`
 
-| Field         | Type                  | Meaning                                        |
-| ------------- | --------------------- | ---------------------------------------------- |
-| `txid`        | `string`              | The transaction id                              |
-| `result`      | `boolean`, optional   | The node's acknowledgement when echoed          |
-| `code`        | `string`, optional    | The node's response code                        |
-| `message`     | `string`, optional    | The node's message, hex-decoded when decodable  |
-| `transaction` | `SignableTransaction` | The transaction that was sent                   |
+The action resolves only when the node returns `result: true`.
 
-:::warning
-This action returns **`txid`**, lowercase — matching TRON's broadcast endpoint.
-The build-and-broadcast actions like [`sendTrx`](/docs/actions/wallet/sendTrx)
-return **`txID`**, matching TRON's transaction model. Both are the same hash;
-tviem does not rewrite either spelling.
-:::
+| Field         | Type                            | Meaning                                                       |
+| ------------- | ------------------------------- | ------------------------------------------------------------- |
+| `txid`        | `string`                        | Input `transaction.txID` as lowercase hex without a `0x` prefix |
+| `result`      | `boolean`, optional in the type | The node's positive acknowledgement                           |
+| `code`        | `string`, optional              | The node's response code                                      |
+| `message`     | `string`, optional              | The node's message, hex-decoded when decodable                |
+| `transaction` | `SignableTransaction`           | The transaction snapshot sent to the node                     |
+
+Build-and-broadcast actions such as [`sendTrx`](/docs/actions/wallet/sendTrx)
+expose the hash as `txID` on the returned transaction.
 
 ## Parameters
 
@@ -53,8 +51,12 @@ tviem does not rewrite either spelling.
 
 - **Type:** `SignableTransaction`
 
-A transaction carrying at least one signature. Broadcasting an unsigned
-transaction is rejected by the node.
+A transaction carrying `txID`, `raw_data_hex`, and at least one signature. If
+the signature list is missing or empty, tviem throws `TronRpcError` before
+sending a request. A missing `txID` or `raw_data_hex` throws `MissingFieldError`.
+
+Before sending the request, tviem decodes `raw_data_hex` into the `raw_data`
+JSON that the FullNode uses to rebuild the transaction.
 
 :::warning
 A transaction carrying an `int64` past `2^53 − 1` — an `amount`, `call_value`
@@ -96,12 +98,10 @@ transaction.
 
 ### Very large integers
 
-`broadcastTransaction` sends the transaction as JSON, and the node rebuilds the
-protobuf from `raw_data` — `raw_data_hex` is ignored server-side. An `int64`
-past `2^53 − 1` does not survive that trip: tviem renders it as a decimal
-string to keep it exact, but java-tron reads `int64` fields as bare numbers
-only, so the node fails to parse the contract and rejects the transaction with
-`CONTRACT_VALIDATE_ERROR` — `No contract!`.
+On the JSON broadcast path, tviem preserves `int64` values past `2^53 − 1` as
+decimal strings. java-tron expects bare JSON numbers for those fields and
+rejects a contract containing the decimal strings with
+`CONTRACT_VALIDATE_ERROR` (`No contract!`).
 
 The threshold is 9,007,199,254,740,991 SUN, roughly 9 billion TRX. It applies
 to every `int64` in the transaction model — the `amount` of a TRX or TRC-10
