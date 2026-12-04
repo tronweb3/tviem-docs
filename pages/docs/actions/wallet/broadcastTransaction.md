@@ -157,20 +157,25 @@ exactly one `raw_data` and at least one signature; anything else is refused
 before a request is sent.
 
 Both broadcast actions throw `InvalidParameterError` if their required input
-is missing. A node rejection throws `TronBroadcastError`, which exposes the
-response `code` and transaction `txid` when present.
+is missing. With the HTTP transport, `TRANSACTION_EXPIRATION_ERROR` and
+`TAPOS_ERROR` surface as `TransactionExpiredError`. Other broadcast rejections
+with an error code throw `TronBroadcastError`, which exposes the response `code`
+and transaction `txid` when present.
 
 ### Returns
 
 `BroadcastHexReturnType`
 
-| Field         | Type      | Meaning                                                     |
-| ------------- | --------- | ----------------------------------------------------------- |
-| `txid`        | `string`  | The transaction id, computed locally from the relayed bytes |
-| `result`      | `boolean`, optional | The node's acknowledgement when echoed           |
-| `code`        | `string`, optional  | The node's response code                         |
-| `message`     | `string`, optional  | The node's message, hex-decoded when decodable    |
-| `transaction` | `unknown`, optional | The node's own decoding of the bytes, when echoed |
+The action resolves only when the node returns `result: true`. An empty response
+object or `{ result: false }` without an error code throws `TronRpcError`.
+
+| Field         | Type                            | Meaning                                                     |
+| ------------- | ------------------------------- | ----------------------------------------------------------- |
+| `txid`        | `string`                        | The transaction id, computed locally from the relayed bytes |
+| `result`      | `boolean`, optional in the type | The node's positive acknowledgement                        |
+| `code`        | `string`, optional              | The node's response code                                    |
+| `message`     | `string`, optional              | The node's message, hex-decoded when decodable              |
+| `transaction` | `unknown`, optional             | The node's own decoding of the bytes, when echoed           |
 
 ## Related
 
