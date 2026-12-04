@@ -43,7 +43,7 @@ The same shape as
 [`getTransactionInfo`](/docs/actions/public/getTransactionInfo), but never
 `null` — the action waits until it exists.
 
-In RC.1, use `TransactionInfo` or `WaitForTransactionReceiptReturnType` in
+In RC.0, use `TransactionInfo` or `WaitForTransactionReceiptReturnType` in
 type annotations and test fixtures. The receipt includes required `id`,
 `blockNumber` and `status` fields.
 
