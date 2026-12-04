@@ -88,6 +88,11 @@ Use `rejected` to distinguish a reverted internal transfer. The optional
 Use `parseEventLogs` with the contract ABI. Filter by an event name when
 you only need one event. By default it returns exact decodes.
 
+Keep the signature topic at `topics[0]` for non-anonymous events.
+`parseEventLogs` skips logs with a missing or mismatched signature topic, even
+with `strict: false`. When decoding a single log, `decodeEventLog` throws in
+those cases.
+
 ```ts twoslash
 <!--@include: ../../../../snippets/publicClient.ts-->
 <!--@include: ../../../../snippets/trc20Abi.ts-->

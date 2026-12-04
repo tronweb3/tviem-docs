@@ -44,6 +44,9 @@ const logs = await publicClient.getLogs({
 an inferred `eventName` and matching `args`. When you pass several events,
 narrow on `eventName` to access that event's arguments.
 
+An empty `result` array means the query found no matching logs. A missing
+`result`, `null`, or another non-array value throws `TronRpcError`.
+
 ## Parameters
 
 ### address (optional)
@@ -108,10 +111,14 @@ be read from a decoded log but not filtered on.
 - **Type:** `boolean`
 - **Default:** `false`
 
-Drop logs that do not decode exactly against the event ABI, instead of returning
-them partially decoded. Useful when several contracts share a topic signature
-but differ in their non-indexed data. With a literal event and `strict: true`,
-the decoded arguments are typed as present.
+Set `strict: true` to keep only logs that decode exactly against the event ABI.
+With a literal event, the decoded arguments are then typed as present. With
+`strict: false`, logs with a matching signature can return partially decoded
+arguments.
+
+When filtering by `event` or `events`, the first topic of a non-anonymous log
+must match an event's signature. `getLogs` skips logs with a missing or
+mismatched signature in both modes.
 
 ### topics (optional)
 
