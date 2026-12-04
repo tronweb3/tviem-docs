@@ -4,6 +4,13 @@ import { withBase } from 'vitepress'
 const announcements = [
   {
     badge: 'Latest release',
+    version: 'v1.0.0-rc.0',
+    summary:
+      'The 1.0.0 release candidate updates account resolution, signing, transaction types, and ABI inference.',
+    path: '/announcements/v1.0.0-rc.0',
+  },
+  {
+    badge: 'Public beta',
     version: 'v1.0.0-beta.1',
     summary:
       'The first public beta, with type-safe TRON clients, public and wallet actions, trustless local signing, and tree-shakable packaging.',

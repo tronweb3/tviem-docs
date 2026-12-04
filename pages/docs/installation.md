@@ -5,24 +5,25 @@ title: Installation
 
 # Installation
 
-Install tviem from npm.
+Install the tviem release candidate from npm. Check the [runtime requirements](#runtimes)
+before installing.
 
 :::code-group
 
 ```bash [npm]
-npm i @tronweb3/tviem
+npm i @tronweb3/tviem@1.0.0-rc.0
 ```
 
 ```bash [pnpm]
-pnpm i @tronweb3/tviem
+pnpm i @tronweb3/tviem@1.0.0-rc.0
 ```
 
 ```bash [yarn]
-yarn add @tronweb3/tviem
+yarn add @tronweb3/tviem@1.0.0-rc.0
 ```
 
 ```bash [bun]
-bun i @tronweb3/tviem
+bun i @tronweb3/tviem@1.0.0-rc.0
 ```
 
 :::
@@ -61,10 +62,9 @@ TypeScript is an optional peer dependency, declared as **`>=5.4.0`**. Turn on
 
 ## Runtimes
 
-tviem declares **`node >=22`** in its `engines` field. It is written against the
-platform `fetch` API and native `BigInt`, so any runtime providing both will
-work — modern browsers, Bun and Deno included.
+On Node.js, use 24.22.3 or later within 24.x, or 26.13.1 or later within 26.x
+(`^24.22.3 || ^26.13.1`). tviem uses the platform `fetch` API and native
+`BigInt`, which are also available in modern browsers, Bun and Deno.
 
-If you need to run against an older runtime, or want to route requests through
-your own stack, pass a custom `fetch` implementation to the transport via
-[`fetchFn`](/docs/clients/transports/http).
+To route requests through your own stack, pass a custom `fetch` implementation
+via [`fetchFn`](/docs/clients/transports/http).

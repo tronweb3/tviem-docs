@@ -21,20 +21,21 @@ checksum, and the keys are the first two integers. Substitute your own.
 
 ## Installation
 
-Install tviem with your package manager of choice.
+Install the tviem release candidate with your package manager of choice.
+See [Installation](/docs/installation) for runtime requirements.
 
 :::code-group
 
 ```bash [npm]
-npm i @tronweb3/tviem
+npm i @tronweb3/tviem@1.0.0-rc.0
 ```
 
 ```bash [pnpm]
-pnpm i @tronweb3/tviem
+pnpm i @tronweb3/tviem@1.0.0-rc.0
 ```
 
 ```bash [bun]
-bun i @tronweb3/tviem
+bun i @tronweb3/tviem@1.0.0-rc.0
 ```
 
 :::

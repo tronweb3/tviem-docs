@@ -18,8 +18,8 @@ importers:
         specifier: 4.1.16
         version: 4.1.16(vite@6.4.6(@types/node@24.13.2)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.2))
       '@tronweb3/tviem':
-        specifier: 1.0.0-beta.1
-        version: 1.0.0-beta.1(typescript@5.9.3)
+        specifier: 1.0.0-rc.0
+        version: 1.0.0-rc.0(typescript@5.9.3)
       '@types/node':
         specifier: 24.13.2
         version: 24.13.2
@@ -662,9 +662,9 @@ packages:
     peerDependencies:
       vite: 6.4.6
 
-  '@tronweb3/tviem@1.0.0-beta.1':
-    resolution: {integrity: sha512-bPwt94R2GU7VExv5Bpne3gnX9L4hxxS1XUPHQlqgHJzAbZGWH4iU2wCNgbehnUygqyj8zMZriVV7YmN0SpF/Ow==}
-    engines: {node: '>=22'}
+  '@tronweb3/tviem@1.0.0-rc.0':
+    resolution: {integrity: sha512-Y8SoPoca9HoYIingomNqfdxFh7Y6g6vkHA3vH3jnOOReDCKF5LUNrn+WROPaeSS4AvPC5WAv+qhR6kAYp2g6Uw==}
+    engines: {node: ^24.22.3 || ^26.13.1}
     peerDependencies:
       typescript: '>=5.4.0'
     peerDependenciesMeta:
@@ -2036,7 +2036,7 @@ snapshots:
       tailwindcss: 4.1.16
       vite: 6.4.6(@types/node@24.13.2)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.2)
 
-  '@tronweb3/tviem@1.0.0-beta.1(typescript@5.9.3)':
+  '@tronweb3/tviem@1.0.0-rc.0(typescript@5.9.3)':
     dependencies:
       '@noble/curves': 1.9.1
       '@noble/hashes': 1.8.0
