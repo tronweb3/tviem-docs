@@ -61,8 +61,13 @@ wire-form hex or a 65-byte array.
 - **Type:** `SignableMessage`
 
 The message to sign. A string is UTF-8 text. For a raw message use `{ raw }`
-with whole-byte `0x`-prefixed hex or a `Uint8Array`. The SDK rejects invalid
-raw input with a validation error.
+with whole-byte `0x`-prefixed hex or a `Uint8Array`.
+
+When verifying a valid message, `verifyMessage` returns `false` for a malformed
+or mismatched signature. A malformed `message.raw` throws during hashing. Raw
+strings with a missing `0x` prefix or invalid hex characters throw
+`InvalidParameterError` with `param: 'message.raw'`. An odd number of hex digits
+throws `InvalidHexValueError`.
 
 ### account (optional)
 

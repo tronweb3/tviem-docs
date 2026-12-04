@@ -69,10 +69,16 @@ const signature = await walletClient.signTypedData({
 
 ### types
 
-- **Type:** `TypedData`
+- **Type:** `TypedData | TypedDataTypes`
 
-The struct definitions. `EIP712Domain` is derived from `domain` and does not
-need declaring.
+The struct definitions. By default, the SDK derives `EIP712Domain` from
+`domain`.
+
+Use identifiers for struct names and keep field names unique within each
+struct. For an array of items, declare the struct as `Item` and set the field's
+`type` to `Item[]`. An invalid struct name such as `Item[]` throws
+`InvalidStructTypeError`. A duplicate field throws `TypedDataError`, with a
+path such as `Item.id`.
 
 ### primaryType
 
@@ -142,7 +148,8 @@ same validation is used by `hashTypedData` and the private-key
 
 Use `verifyTypedData` with the original typed data, the expected address and
 the signature. Like `verifyMessage`, it accepts hex, bytes or components
-`{ r, s, v }` or `{ r, s, yParity }`.
+`{ r, s, v }` or `{ r, s, yParity }`. `verifyTypedData` returns `false` for an
+invalid schema, a malformed signature, or a signature mismatch.
 
 ## Related
 
