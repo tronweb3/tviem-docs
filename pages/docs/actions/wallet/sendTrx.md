@@ -66,7 +66,7 @@ Amount to send, in SUN.
 
 ### account (optional)
 
-- **Type:** `TronAccount | AccountKey`
+- **Type:** `TronAccount | Address`
 
 The signing account. Falls back to the Client's hoisted account; if neither is
 set, throws `AccountNotFoundError`.
@@ -75,8 +75,8 @@ set, throws `AccountNotFoundError`.
 
 - **Type:** `Hex | ByteArray`
 
-A memo written to the transaction's `raw_data.data`. It is **hex or raw bytes**,
-not a plain string — encode text with `stringToHex`:
+A memo written to the transaction's `raw_data.data`. Pass **`0x`-prefixed
+hex** or raw bytes. Encode text with `stringToHex`:
 
 ```ts twoslash
 <!--@include: ../../../../snippets/walletClient.ts-->

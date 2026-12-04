@@ -48,13 +48,14 @@ issuer, so this is *not* necessarily 6 decimals like TRX — check the asset.
 
 ### account (optional)
 
-- **Type:** `TronAccount | AccountKey`
+- **Type:** `TronAccount | Address`
 
 ### memo (optional)
 
 - **Type:** `Hex | ByteArray`
 
-Costs an extra memo fee — see [`sendTrx`](/docs/actions/wallet/sendTrx#memo-optional).
+Pass `0x`-prefixed hex or raw bytes. The chain charges an extra memo fee.
+See [`sendTrx`](/docs/actions/wallet/sendTrx#memo-optional).
 
 ### expirationMs (optional)
 

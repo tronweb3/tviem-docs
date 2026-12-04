@@ -98,7 +98,7 @@ export default defineConfig({
       // Plain version label. VitePress has no text-only nav item, but an
       // item with an empty link renders as a <span> instead of an <a>
       // (VPLink picks the tag from `href`); custom.css strips its hover.
-      { text: 'v1.0.0-beta.1', link: '' },
+      { text: 'v1.0.0-rc.0', link: '' },
     ],
     sidebar: {
       '/docs/': [

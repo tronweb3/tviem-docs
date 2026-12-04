@@ -48,22 +48,26 @@ const symbol = await publicClient.readContract({
 
 ## Returns
 
-The decoded return value, typed from the ABI. A single output decodes to that
-value; multiple outputs decode to a tuple.
+The decoded return value, typed from a literal ABI. A single output decodes
+to that value. Multiple outputs decode to a tuple. ABI `address` outputs decode
+to Base58Check `Address`.
 
 ## Parameters
 
 ### address
 
-- **Type:** `` `T${string}` ``
+- **Type:** `Address`
 
 The contract's Base58Check address.
 
 ### account
 
-- **Type:** `TronAccount | AddressInput`
+- **Type:** `TronAccount | Address`
 
 The caller — the address the node executes the call as (`owner_address`).
+Pass an account object or a Base58Check string. Convert hex caller addresses
+with `toBase58` before calling. The same rule applies to
+`triggerConstantContract` and [`estimateEnergy`](/docs/actions/public/estimateEnergy).
 
 tviem never defaults this: a `view` function's result can depend on who asks
 (`msg.sender`), so guessing a caller would silently return the wrong answer.
@@ -76,17 +80,20 @@ required on every call.
 
 ### abi
 
-- **Type:** `Abi`
+- **Type:** `Abi | readonly unknown[]`
 
-The contract ABI. Declare it `as const` — without that, TypeScript widens the
-array and `functionName`, `args` and the return type all collapse to `unknown`.
+Plain ABI arrays are accepted. With a widened ABI, `functionName` is `string`,
+`args` accepts `readonly unknown[]`, and the return type is `unknown`. Declare
+the ABI with `as const` to infer the function names, argument types, and return
+types from its entries.
 
 ### functionName
 
 - **Type:** `string`
 
-The function to call. Narrowed to the `view` and `pure` functions in your ABI,
-so a typo or a `nonpayable` function is a compile error:
+The function to call. With a literal ABI, TypeScript narrows the name to its
+`view` and `pure` functions. A typo or a `nonpayable` function then produces a
+compile error.
 
 ```ts twoslash
 // @errors: 2322
@@ -105,11 +112,12 @@ const result = await publicClient.readContract({
 
 - **Type:** inferred from the ABI
 
-The function arguments, typed from the ABI's inputs. Required when the function
-takes any; omitted when it does not.
+The function arguments. With a literal ABI, TypeScript uses the ABI's inputs
+to infer their types and whether `args` is required.
 
-Solidity `address` parameters accept TRON's Base58Check form — tviem converts to
-the EVM form for you.
+Solidity `address` arguments accept `AddressInput`, which includes Base58Check,
+TRON hex, and EVM hex. tviem converts them to the 20-byte EVM form when encoding
+the call.
 
 ### confirmed (optional)
 

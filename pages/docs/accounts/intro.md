@@ -1,21 +1,25 @@
 ---
-description: Accounts in tviem — local signers and custom sources.
+description: Address-only accounts, key-backed accounts and custom signers.
 title: Accounts
 ---
 
 # Accounts
 
-An **Account** is whatever can sign. tviem draws one line through the middle:
+An **Account** identifies a TRON address and may provide signing methods.
 
-- A **Local Account** holds a private key in your process and signs in-process.
+- A **key-backed account** holds a private key in your process and signs in-process.
   Built with [`privateKeyToAccount`](/docs/accounts/privateKeyToAccount),
   [`mnemonicToAccount`](/docs/accounts/mnemonicToAccount) or
   [`hdKeyToAccount`](/docs/accounts/hdKeyToAccount).
-- A **Custom Account** holds no key. You supply the signing functions, and the
+- A **custom account** delegates signing to functions you supply. The
   key stays in a browser wallet, a hardware device or an HSM. Built with
   [`toAccount`](/docs/accounts/toAccount).
+- A **JSON-RPC account** holds only a Base58Check address. It can build
+  unsigned transactions and identify a caller for reads.
 
-Both satisfy the same interface, so every write action accepts either.
+Key-backed and custom accounts both have `type: 'local'` and can sign.
+Signing and write actions reject address-only accounts with
+`AccountTypeNotSupportedError`.
 
 ## Usage
 
@@ -48,29 +52,34 @@ await walletClient.sendTrx({
 })
 ```
 
-## Private keys as a shorthand
+## Building for an address
 
-Anywhere an Account is accepted, a private key string works too — tviem resolves
-it to a local account for you. Both `0x`-prefixed and bare hex are accepted.
+A string passed as `account` must be a Base58Check address. This lets you
+prepare a transaction for a wallet that holds the signing key.
 
 ```ts twoslash
 <!--@include: ../../../snippets/publicClient.ts#imports-->
 import { createWalletClient } from '@tronweb3/tviem'
 // ---cut---
-const walletClient = createWalletClient({
-  account: '0x0000000000000000000000000000000000000000000000000000000000000001', // [!code focus]
+const builder = createWalletClient({
+  account: 'TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC', // [!code focus]
   chain: mainnet,
   transport: http(),
+})
+
+const unsigned = await builder.buildSendTrx({
+  to: 'TDvSsdrNM5eeXNL3czpa6AxLDHZA9nwe9K',
+  amount: 1_000_000n,
 })
 ```
 
 :::warning
 `0x…0001` is a counting placeholder, not a usable key.
 
-The shorthand is convenient, and that is the danger: a key written inline is a
-key in your git history. Read it from an environment variable or a secrets
-manager — or, when the key should never be in your process at all, use
-[`toAccount`](/docs/accounts/toAccount) and leave it in the wallet or HSM.
+A key written inline is a key in your Git history. Read it from an environment
+variable or a secrets manager, and pass it to
+[`privateKeyToAccount`](/docs/accounts/privateKeyToAccount). Use
+[`toAccount`](/docs/accounts/toAccount) to keep the key in a wallet or HSM.
 
 A Local Account keeps the key in memory for the lifetime of the process, so it
 is reachable from a heap dump, a debugger, or a crash report that ships to a
@@ -87,10 +96,10 @@ third party.
 | `signTypedData`   | Signs TIP-712 typed structured data                          |
 | `multiSign`       | Co-signs under a specific permission id                      |
 
-Because `signTransaction` *appends*, the same transaction can be passed through
-several accounts in turn — that is how
-[`multiSign`](/docs/actions/wallet/multiSign) builds a multi-signature
-transaction.
+Only accounts with `type: 'local'` expose signing methods, and a custom account
+can omit `multiSign`. Always await these methods because they can return a
+promise. Use [`multiSign`](/docs/actions/wallet/multiSign) to collect signatures
+from multiple permissioned accounts.
 
 ## Key generation
 

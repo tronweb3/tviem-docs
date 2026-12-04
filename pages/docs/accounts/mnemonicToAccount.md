@@ -50,8 +50,8 @@ A Local Account that also carries the derived HD key.
 
 - **Type:** `string`
 
-A BIP-39 mnemonic phrase. Validated against the English wordlist; an invalid
-phrase throws.
+A BIP-39 mnemonic phrase. The phrase is trimmed and lowercased, and runs of
+whitespace become single spaces before English wordlist validation.
 
 ### options.accountIndex (optional)
 
@@ -116,7 +116,8 @@ const account = mnemonicToAccount(
 - **Type:** `string`
 
 A BIP-39 passphrase (sometimes called the "25th word"). Changing it produces a
-completely different set of accounts from the same phrase.
+completely different set of accounts from the same phrase. Omit the option
+when there is no passphrase. A non-string value throws `InvalidParameterError`.
 
 ```ts twoslash
 import { mnemonicToAccount } from '@tronweb3/tviem'

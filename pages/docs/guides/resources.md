@@ -56,8 +56,6 @@ nothing.
 <!--@include: ../../../snippets/clients.ts-->
 <!--@include: ../../../snippets/trc20Abi.ts-->
 // ---cut---
-import { getEnergyFee } from '@tronweb3/tviem'
-
 const call = {
   address: 'TTokenContractDemoxxxxxxxxxxxxxxxx',
   abi: trc20Abi,
@@ -69,12 +67,17 @@ const call = {
 const energy = await publicClient.estimateEnergy({ account, ...call })
 
 // 2. What does energy cost right now?
-const energyFee = getEnergyFee(await publicClient.getChainParameters())
+const { getEnergyFee: energyFee } = await publicClient.getChainParameters()
+if (energyFee === undefined || energyFee <= 0n) {
+  throw new Error('The node did not report a positive energy price')
+}
 
 // 3. Cap it, with headroom for state that moved since the estimate.
+const feeLimit = (energy * energyFee * 120n) / 100n
+
 await walletClient.writeContract({
   ...call,
-  feeLimit: (energy * energyFee * 120n) / 100n,
+  feeLimit: feeLimit > 0n ? feeLimit : undefined,
 })
 ```
 

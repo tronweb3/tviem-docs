@@ -49,11 +49,18 @@ const unsigned = await walletClient.buildSendTrx({
 const signed = await walletClient.signTransaction({ transaction: unsigned })
 
 const { txid } = await walletClient.broadcastTransaction({
-  signedTransaction: signed,
+  transaction: signed,
 })
 ```
 
 ## When to use `build*`
+
+### A signer rebuilds the transaction
+
+A custom wallet can attach a newer reference block, change the expiration or
+adjust the fee limit before signing. When its result passes `txCheck`, has
+a signature and preserves the contract owner addresses, tviem uses that
+transaction. Track the resulting `txID` when polling for a receipt.
 
 ### The key is somewhere else
 
@@ -61,9 +68,9 @@ A hardware wallet, an HSM, an air-gapped machine. Build where you have the
 node, sign where you have the key.
 
 ```ts twoslash
-// @noErrors
 <!--@include: ../../../snippets/walletClient.ts-->
-declare const device: { sign: (tx: unknown) => Promise<any> }
+import type { SignableTransaction } from '@tronweb3/tviem'
+declare const device: { sign: (tx: SignableTransaction) => Promise<SignableTransaction> }
 // ---cut---
 const unsigned = await walletClient.buildSendTrx({
   to: 'TRecipientAccountDemoxxxxxxxxxxxxx',
@@ -73,8 +80,15 @@ const unsigned = await walletClient.buildSendTrx({
 // Serialize, transfer, sign, transfer back.
 const signed = await device.sign(unsigned)
 
-await walletClient.broadcastTransaction({ signedTransaction: signed })
+await walletClient.broadcastTransaction({ transaction: signed })
 ```
+
+For a manual handoff, `cloneTransaction(value, 'signed')` creates a plain-data
+snapshot. If it rejects an input, `InvalidParameterError.param` reports the
+affected path under `signed`. `txCheck(snapshot)` checks that the decoded
+`raw_data`, the hex bytes in `raw_data_hex` and `txID` describe the same
+transaction. Signature and owner checks are handled separately by the signing
+actions.
 
 ### Several parties must sign
 
@@ -138,22 +152,30 @@ that is signed, valid-looking, and silently unincludable.
 node at all:
 
 ```ts twoslash
-// @noErrors
 <!--@include: ../../../snippets/clients.ts-->
 // ---cut---
+import { deriveRefBlockParams } from '@tronweb3/tviem'
+
 // Online: fetch a reference.
 const block = await publicClient.getNowBlock()
+const blockHeader = {
+  ...deriveRefBlockParams(block.number, block.blockID),
+  timestamp: block.timestamp,
+  expiration: block.timestamp + 60_000n,
+}
 
 // Offline: build against it, any number of times.
 const unsigned = await walletClient.buildSendTrx({
   to: 'TRecipientAccountDemoxxxxxxxxxxxxx',
   amount: 1_000_000n,
-  blockHeader: block,
+  blockHeader,
 })
 ```
 
 This is also the efficient path for batching: fetch one reference, build many
 transactions against it, rather than a round trip per transaction.
+The header's absolute `expiration` controls the lifetime when you supply
+`blockHeader`. `expirationMs` applies when tviem derives the header for you.
 
 ## Every action, both forms
 

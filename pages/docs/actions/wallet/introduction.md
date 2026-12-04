@@ -45,6 +45,11 @@ const unsigned = await walletClient.buildSendTrx({
 `build*` variants also accept `permissionId`, for building under a specific
 multi-signature permission. See [Build vs. Send](/docs/guides/build-vs-send).
 
+Build actions can take a Base58Check address as the owner. Signing and
+build-and-broadcast actions require an account with `type: 'local'`. They
+await custom signers and check the returned transaction's integrity, signature
+presence and owner addresses before broadcasting.
+
 ## What a write returns
 
 Build-and-broadcast actions return:

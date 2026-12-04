@@ -53,7 +53,9 @@ const { txID } = await contract.write.transfer(
 ```
 
 Write functions take `(args, options)` — the arguments as a tuple, then the
-transaction options (`feeLimit`, `callValue`, `account`, …).
+transaction options. With a typed ABI, the selected function must be
+`payable` to accept `callValue`, `callTokenValue` or `tokenId`. The same
+rule applies to `estimateEnergy` and uses the overload selected by `args`.
 
 ## What is available depends on the Client
 
@@ -100,11 +102,26 @@ const contract = getContract({
   client: publicClient,
 })
 
-const logs = await contract.getEvents.Transfer()
+const logs = await contract.getEvents.Transfer({
+  args: { to: 'TRecipientAccountDemoxxxxxxxxxxxxx' },
+  strict: true,
+})
 ```
 
 The address is already bound, so unlike
 [`getLogs`](/docs/actions/public/getLogs) you do not repeat it.
+With a literal ABI, the filter is inferred from the event's indexed inputs.
+`strict: true` discards partial decodes and types every decoded argument as
+present.
+
+If the ABI contains several events with the same name, `getEvents.<Event>()`
+throws `AbiEventOverloadError`. Pass the exact event fragment to
+[`getLogs`](/docs/actions/public/getLogs) to query one overload.
+
+The bound contract and function arguments stay with the façade. Per-call
+options that attempt to supply `abi`, `address`, `functionName` or `args`
+throw `InvalidParameterError` with reason `'conflict'`. For `getEvents`,
+the protected fields are `address`, `event`, `events` and `topics`.
 
 ## Estimating energy
 

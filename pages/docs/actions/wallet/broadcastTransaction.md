@@ -24,7 +24,7 @@ const unsigned = await walletClient.buildSendTrx({
 const signed = await walletClient.signTransaction({ transaction: unsigned })
 
 const { txid } = await walletClient.broadcastTransaction({
-  signedTransaction: signed,
+  transaction: signed,
 })
 ```
 
@@ -32,29 +32,31 @@ const { txid } = await walletClient.broadcastTransaction({
 
 `BroadcastTransactionReturnType`
 
-| Field         | Type                  | Meaning                                        |
-| ------------- | --------------------- | ---------------------------------------------- |
-| `txid`        | `string`              | The transaction id                              |
-| `result`      | `boolean`             | The node's acknowledgement — a rejection throws |
-| `code`        | `string`              | The node's response code                        |
-| `message`     | `string`              | The node's message, hex-decoded when decodable  |
-| `transaction` | `SignableTransaction` | The transaction that was sent                   |
+The action resolves only when the node returns `result: true`.
 
-:::warning
-This action returns **`txid`**, lowercase — matching TRON's broadcast endpoint.
-The build-and-broadcast actions like [`sendTrx`](/docs/actions/wallet/sendTrx)
-return **`txID`**, matching TRON's transaction model. Both are the same hash;
-tviem does not rewrite either spelling.
-:::
+| Field         | Type                            | Meaning                                                       |
+| ------------- | ------------------------------- | ------------------------------------------------------------- |
+| `txid`        | `string`                        | Input `transaction.txID` as lowercase hex without a `0x` prefix |
+| `result`      | `boolean`, optional in the type | The node's positive acknowledgement                           |
+| `code`        | `string`, optional              | The node's response code                                      |
+| `message`     | `string`, optional              | The node's message, hex-decoded when decodable                |
+| `transaction` | `SignableTransaction`           | The transaction snapshot sent to the node                     |
+
+Build-and-broadcast actions such as [`sendTrx`](/docs/actions/wallet/sendTrx)
+expose the hash as `txID` on the returned transaction.
 
 ## Parameters
 
-### signedTransaction
+### transaction
 
 - **Type:** `SignableTransaction`
 
-A transaction carrying at least one signature. Broadcasting an unsigned
-transaction is rejected by the node.
+A transaction carrying `txID`, `raw_data_hex`, and at least one signature. If
+the signature list is missing or empty, tviem throws `TronRpcError` before
+sending a request. A missing `txID` or `raw_data_hex` throws `MissingFieldError`.
+
+Before sending the request, tviem decodes `raw_data_hex` into the `raw_data`
+JSON that the FullNode uses to rebuild the transaction.
 
 :::warning
 A transaction carrying an `int64` past `2^53 − 1` — an `amount`, `call_value`
@@ -70,9 +72,9 @@ Because the transaction is just data, the signing step can happen anywhere — a
 hardware wallet, an offline machine, a co-signer service:
 
 ```ts twoslash
-// @noErrors
 <!--@include: ../../../../snippets/walletClient.ts-->
-declare const device: { sign: (tx: unknown) => Promise<any> }
+import type { SignableTransaction } from '@tronweb3/tviem'
+declare const device: { sign: (tx: SignableTransaction) => Promise<SignableTransaction> }
 // ---cut---
 const unsigned = await walletClient.buildSendTrx({
   to: 'TRecipientAccountDemoxxxxxxxxxxxxx',
@@ -83,7 +85,7 @@ const unsigned = await walletClient.buildSendTrx({
 const signed = await device.sign(unsigned)
 
 const { txid } = await walletClient.broadcastTransaction({
-  signedTransaction: signed,
+  transaction: signed,
 })
 ```
 
@@ -96,12 +98,10 @@ transaction.
 
 ### Very large integers
 
-`broadcastTransaction` sends the transaction as JSON, and the node rebuilds the
-protobuf from `raw_data` — `raw_data_hex` is ignored server-side. An `int64`
-past `2^53 − 1` does not survive that trip: tviem renders it as a decimal
-string to keep it exact, but java-tron reads `int64` fields as bare numbers
-only, so the node fails to parse the contract and rejects the transaction with
-`CONTRACT_VALIDATE_ERROR` — `No contract!`.
+On the JSON broadcast path, tviem preserves `int64` values past `2^53 − 1` as
+decimal strings. java-tron expects bare JSON numbers for those fields and
+rejects a contract containing the decimal strings with
+`CONTRACT_VALIDATE_ERROR` (`No contract!`).
 
 The threshold is 9,007,199,254,740,991 SUN, roughly 9 billion TRX. It applies
 to every `int64` in the transaction model — the `amount` of a TRX or TRC-10
@@ -126,7 +126,7 @@ const unsigned = await walletClient.buildSendTrx({
 const signed = await walletClient.signTransaction({ transaction: unsigned })
 
 const { txid } = await walletClient.broadcastHex({
-  transaction: toBroadcastHex(signed),
+  serializedTransaction: toBroadcastHex(signed),
 })
 ```
 
@@ -137,17 +137,17 @@ wallet, a co-signer service. Wire fields tviem's JSON model does not represent
 survive untouched:
 
 ```ts twoslash
-// @noErrors
 <!--@include: ../../../../snippets/walletClient.ts-->
+declare const signedHexFromWallet: string
 // ---cut---
 const { txid } = await walletClient.broadcastHex({
-  transaction: '0a02...',
+  serializedTransaction: signedHexFromWallet,
 })
 ```
 
 ### Parameters
 
-#### transaction
+#### serializedTransaction
 
 - **Type:** `string`
 
@@ -156,17 +156,26 @@ bytes serialized elsewhere. Bare or `0x`-prefixed, any case. It must carry
 exactly one `raw_data` and at least one signature; anything else is refused
 before a request is sent.
 
+Both broadcast actions throw `InvalidParameterError` if their required input
+is missing. With the HTTP transport, `TRANSACTION_EXPIRATION_ERROR` and
+`TAPOS_ERROR` surface as `TransactionExpiredError`. Other broadcast rejections
+with an error code throw `TronBroadcastError`, which exposes the response `code`
+and transaction `txid` when present.
+
 ### Returns
 
 `BroadcastHexReturnType`
 
-| Field         | Type      | Meaning                                                     |
-| ------------- | --------- | ----------------------------------------------------------- |
-| `txid`        | `string`  | The transaction id, computed locally from the relayed bytes |
-| `result`      | `boolean` | The node's acknowledgement — a rejection throws             |
-| `code`        | `string`  | The node's response code                                    |
-| `message`     | `string`  | The node's message, hex-decoded when decodable              |
-| `transaction` | `unknown` | The node's own decoding of the bytes, when echoed           |
+The action resolves only when the node returns `result: true`. An empty response
+object or `{ result: false }` without an error code throws `TronRpcError`.
+
+| Field         | Type                            | Meaning                                                     |
+| ------------- | ------------------------------- | ----------------------------------------------------------- |
+| `txid`        | `string`                        | The transaction id, computed locally from the relayed bytes |
+| `result`      | `boolean`, optional in the type | The node's positive acknowledgement                        |
+| `code`        | `string`, optional              | The node's response code                                    |
+| `message`     | `string`, optional              | The node's message, hex-decoded when decodable              |
+| `transaction` | `unknown`, optional             | The node's own decoding of the bytes, when echoed           |
 
 ## Related
 

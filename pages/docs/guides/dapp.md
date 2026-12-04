@@ -39,22 +39,43 @@ The user's key lives in their wallet, not your process, so build the account
 from signing functions with [`toAccount`](/docs/accounts/toAccount):
 
 ```ts twoslash
-// @noErrors
-import { createWalletClient, http, toAccount } from '@tronweb3/tviem'
+import type { TronCustomSource } from '@tronweb3/tviem'
+declare const injected: TronCustomSource
+// ---cut---
+import {
+  createWalletClient,
+  http,
+  toAccount,
+  UserRejectedRequestError,
+} from '@tronweb3/tviem'
 import { mainnet } from '@tronweb3/tviem/chains'
 
-declare const injected: {
-  address: `T${string}`
-  signTransaction: (tx: unknown) => any
-  signMessage: (message: unknown) => any
-  signTypedData: (data: unknown) => any
+async function signWithWallet<Result>(sign: () => Result | Promise<Result>) {
+  try {
+    return await sign()
+  } catch (error) {
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      error.code === 4001
+    ) {
+      throw new UserRejectedRequestError({
+        cause: error instanceof Error ? error : undefined,
+      })
+    }
+    throw error
+  }
 }
-// ---cut---
+
 const account = toAccount({
   address: injected.address,
-  signTransaction: (transaction) => injected.signTransaction(transaction),
-  signMessage: ({ message }) => injected.signMessage(message),
-  signTypedData: (data) => injected.signTypedData(data),
+  publicKey: injected.publicKey,
+  signTransaction: (transaction) =>
+    signWithWallet(() => injected.signTransaction(transaction)),
+  signMessage: (parameters) => signWithWallet(() => injected.signMessage(parameters)),
+  signTypedData: (parameters) =>
+    signWithWallet(() => injected.signTypedData(parameters)),
 })
 
 const walletClient = createWalletClient({
@@ -64,9 +85,10 @@ const walletClient = createWalletClient({
 })
 ```
 
-If the wallet signs asynchronously — most do — see
-[the async note](/docs/accounts/toAccount#signing-stays-synchronous) for the
-build-sign-broadcast split that handles it.
+Implement the adapter's three signing methods using your wallet's API. The
+client awaits each call. Map the wallet's rejection code to
+`UserRejectedRequestError` so your UI can handle a declined request separately.
+A rejection stops the action before it broadcasts.
 
 ## Reading balances
 
@@ -144,8 +166,6 @@ Estimate, cap, send, confirm:
 <!--@include: ../../../snippets/clients.ts-->
 <!--@include: ../../../snippets/trc20Abi.ts-->
 // ---cut---
-import { getEnergyFee } from '@tronweb3/tviem'
-
 const call = {
   address: 'TTokenContractDemoxxxxxxxxxxxxxxxx',
   abi: trc20Abi,
@@ -155,12 +175,17 @@ const call = {
 
 // 1. Size the fee cap.
 const energy = await publicClient.estimateEnergy({ account, ...call })
-const energyFee = getEnergyFee(await publicClient.getChainParameters())
+const { getEnergyFee: energyFee } = await publicClient.getChainParameters()
+if (energyFee === undefined || energyFee <= 0n) {
+  throw new Error('The node did not report a positive energy price')
+}
 
 // 2. Send.
+const feeLimit = (energy * energyFee * 120n) / 100n
+
 const { txID } = await walletClient.writeContract({
   ...call,
-  feeLimit: (energy * energyFee * 120n) / 100n,
+  feeLimit: feeLimit > 0n ? feeLimit : undefined,
 })
 
 // 3. Show the user something while it lands.

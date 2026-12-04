@@ -26,14 +26,13 @@ Without it, ABI inference degrades and contract calls widen to `unknown`.
 
 ## `as const` on ABIs
 
-This is the single most important rule. An ABI must be `as const` for tviem to
-read it at the type level:
+`readContract` accepts plain ABI arrays. When TypeScript widens the ABI to an
+array with `string` names, `functionName` accepts any string and the result
+is inferred as `unknown`.
 
 ```ts twoslash
-// @errors: 2769
 <!--@include: ../../../snippets/publicClient.ts-->
 // ---cut---
-// ❌ widened to `{ type: string; name: string; ... }[]`
 const abi = [
   {
     type: 'function',
@@ -45,6 +44,7 @@ const abi = [
 ]
 
 const balance = await publicClient.readContract({
+//    ^?
   address: 'TTokenContractDemoxxxxxxxxxxxxxxxx',
   account: 'TSenderAccountDemoxxxxxxxxxxxxxxxx',
   abi,
@@ -53,7 +53,8 @@ const balance = await publicClient.readContract({
 })
 ```
 
-With `as const`, the literal types survive and everything is inferred:
+Declaring the ABI with `as const` preserves its literal types. With the
+literal TRC-20 ABI below, TypeScript infers `bigint` for `balanceOf`.
 
 ```ts twoslash
 <!--@include: ../../../snippets/publicClient.ts-->
@@ -165,6 +166,14 @@ const decimals = await publicClient.readContract({
 
 const display = formatUnits(balance, Number(decimals))
 ```
+
+## TRON contract types
+
+The ABI helper types and actions use the same mapping. Address inputs use
+`AddressInput`, decoded addresses use Base58Check `Address`, and integer
+inputs accept `bigint | number`. With a literal ABI, contract event arguments
+and the indexed filter fields are also inferred. See
+[`getLogs`](/docs/actions/public/getLogs) for narrowing a decoded log.
 
 ## Chains keep their literal types
 
