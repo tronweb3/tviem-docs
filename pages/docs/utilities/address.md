@@ -49,14 +49,9 @@ const evm = toEvm('TSenderAccountDemoxxxxxxxxxxxxxxxx')
 //    ^?
 ```
 
-This is the form the TVM and ABI encoding use. You need it when writing
-[TIP-712 typed data](/docs/actions/wallet/signTypedData) by hand, or comparing
-against a value read out of contract storage.
-
-tviem converts for you inside
-[`readContract`](/docs/actions/public/readContract) and
-[`writeContract`](/docs/actions/wallet/writeContract) — pass Base58Check there
-and it does the right thing.
+This is the form the TVM and ABI encoding use. Use `toEvm` when an external
+interface expects a 20-byte hex address. tviem encodes `AddressInput` values in
+contract arguments and decodes ABI `address` outputs to Base58Check `Address`.
 
 ## isAddress
 
