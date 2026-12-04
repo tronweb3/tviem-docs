@@ -96,9 +96,6 @@ const publicClient = createPublicClient({
 })
 ```
 
-### cacheTime (optional)
-
-- **Type:** `number`
 - **Default:** `pollingInterval`
 
 Time (in ms) that cached data stays fresh.

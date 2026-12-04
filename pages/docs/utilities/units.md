@@ -66,7 +66,10 @@ parseTrx('0.000001')
 parseTrx(String(0.1 + 0.2))
 ```
 
-Invalid input throws `InvalidDecimalNumberError`.
+Digits beyond six decimal places are truncated. For example,
+`parseTrx('1.9999999')` returns `1999999n`. Round the input before parsing if
+you need a different policy. An invalid decimal string or one with no digits
+throws `InvalidDecimalNumberError`.
 
 ## formatUnits
 
@@ -122,6 +125,9 @@ for.
 ## parseUnits
 
 A decimal string to the smallest unit, at any precision.
+Digits beyond the requested precision are truncated. Both `parseUnits` and
+`formatUnits` require a non-negative integer precision and throw
+`InvalidDecimalsError` otherwise.
 
 ```ts twoslash
 import { parseUnits } from '@tronweb3/tviem'

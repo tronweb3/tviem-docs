@@ -49,14 +49,9 @@ const evm = toEvm('TSenderAccountDemoxxxxxxxxxxxxxxxx')
 //    ^?
 ```
 
-This is the form the TVM and ABI encoding use. You need it when writing
-[TIP-712 typed data](/docs/actions/wallet/signTypedData) by hand, or comparing
-against a value read out of contract storage.
-
-tviem converts for you inside
-[`readContract`](/docs/actions/public/readContract) and
-[`writeContract`](/docs/actions/wallet/writeContract) — pass Base58Check there
-and it does the right thing.
+This is the form the TVM and ABI encoding use. Use `toEvm` when an external
+interface expects a 20-byte hex address. tviem encodes `AddressInput` values in
+contract arguments and decodes ABI `address` outputs to Base58Check `Address`.
 
 ## isAddress
 
@@ -73,20 +68,23 @@ if (isAddress(input)) {
 }
 ```
 
-The guard narrows `string` to `` `T${string}` ``, which is what every action's
-`address` parameter wants — so this is the boundary where user input becomes
-usable.
+The default guard narrows `string` to `Address`, the canonical Base58Check
+type used for account strings and most action address parameters.
 
 ### Options
 
-- **`strict`** — `boolean`, default `true`. Verifies the Base58Check checksum.
-  With `strict: false` only the shape is checked, which is faster but accepts a
-  mistyped address.
+- **`strict`** — `boolean`, default `true`. Accepts canonical Base58Check and
+  verifies its checksum. With `strict: false`, valid TRON and EVM hex addresses
+  also pass and the guard narrows to `AddressInput`. Use `toBase58` to get a
+  canonical `Address` for parameters that require it.
 
 ```ts twoslash
-import { isAddress } from '@tronweb3/tviem'
+import { isAddress, toBase58 } from '@tronweb3/tviem'
+declare const input: string
 // ---cut---
-isAddress('TSenderAccountDemoxxxxxxxxxxxxxxxx', { strict: false })
+if (isAddress(input, { strict: false })) {
+  const address = toBase58(input)
+}
 ```
 
 ## isAddressEqual
@@ -119,7 +117,11 @@ const address = publicKeyToAddress(publicKey)
 //    ^?
 ```
 
-Accepts the uncompressed (65-byte, `0x04`-prefixed) form or raw bytes.
+Accepts a 65-byte uncompressed key beginning with `0x04`, or its 64-byte
+`x || y` body, as `0x`-prefixed hex or a `Uint8Array`. An unsupported length, an
+incorrect prefix on a 65-byte key, or an invalid secp256k1 curve point throws
+`InvalidParameterError` with `param` set to `'publicKey'` and `reason` set to
+`'format'`.
 
 ## privateKeyToAddress
 
@@ -146,15 +148,24 @@ If you only need the address of an account you already built, read
 
 ## getCreate2Address
 
-Computes a `CREATE2` deployment address.
+Computes a TVM `CREATE2` deployment address. The returned string contains
+42 hex characters beginning with `41`. Use `toBase58` to convert it to
+`Address`.
 
 ```ts twoslash
-// @noErrors
-import { getCreate2Address } from '@tronweb3/tviem'
+import { getCreate2Address, toBase58, type Hex, type TronHexAddress } from '@tronweb3/tviem'
+declare const initCodeHash: Hex
+// ---cut---
 
-const address = getCreate2Address({
-  from: 'TSenderAccountDemoxxxxxxxxxxxxxxxx',
-  salt: '0x…',
-  bytecodeHash: '0x…',
+const hexAddress = getCreate2Address({
+  creatorAddress: 'TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC',
+  salt: '0x01',
+  bytecodeHash: initCodeHash,
 })
+const address = toBase58(hexAddress as TronHexAddress)
 ```
+
+Pass exactly one of `bytecode` or `bytecodeHash`. The latter is the 32-byte
+Keccak-256 digest of the init code. The salt is left-padded to 32 bytes.
+Omitting both inputs throws `MissingFieldError`. Passing both, or passing a
+digest of the wrong length, throws `InvalidParameterError`.

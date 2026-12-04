@@ -32,7 +32,27 @@ const signature = await walletClient.signMessage({
 
 ## Returns
 
-`Signature`
+`Hex`. A `0x`-prefixed 65-byte signature. Use `parseSignature` to read its
+`r`, `s`, `v` and `yParity` components.
+
+```ts twoslash
+<!--@include: ../../../../snippets/walletClient.ts-->
+// ---cut---
+import { parseSignature, serializeSignature, verifyMessage } from '@tronweb3/tviem'
+
+const message = 'hello world'
+const signature = await walletClient.signMessage({ message })
+const { r, s, v, yParity } = parseSignature(signature)
+const hex = serializeSignature({ r, s, yParity })
+const verified = verifyMessage({ address: account.address, message, signature: hex })
+```
+
+`parseSignature` also accepts bare 65-byte hex, such as a transaction signature
+entry. It accepts recovery bytes `0`, `1`, `27` and `28`, and normalizes
+`v` to `27` or `28`. When serializing components, pass that `v` or supply
+`yParity` as `0` or `1`. Invalid input throws `InvalidSignatureError`.
+Verification and recovery accept the same component object, as well as
+wire-form hex or a 65-byte array.
 
 ## Parameters
 
@@ -40,13 +60,21 @@ const signature = await walletClient.signMessage({
 
 - **Type:** `SignableMessage`
 
-The message to sign — a UTF-8 string, or `{ raw }` carrying hex or bytes.
+The message to sign. A string is UTF-8 text. For a raw message use `{ raw }`
+with whole-byte `0x`-prefixed hex or a `Uint8Array`.
+
+When verifying a valid message, `verifyMessage` returns `false` for a malformed
+or mismatched signature. A malformed `message.raw` throws during hashing. Raw
+strings with a missing `0x` prefix or invalid hex characters throw
+`InvalidParameterError` with `param: 'message.raw'`. An odd number of hex digits
+throws `InvalidHexValueError`.
 
 ### account (optional)
 
-- **Type:** `TronAccount | AccountKey`
+- **Type:** `TronAccount | Address`
 
-The signing account. Falls back to the Client's hoisted account.
+The signer. It must resolve to an account with `type: 'local'` and defaults
+to the Client's hoisted account.
 
 ```ts twoslash
 <!--@include: ../../../../snippets/walletClient.ts-->

@@ -73,18 +73,20 @@ If you omit `account` on both the Client and the call, the action throws an
 
 ### account (optional)
 
-- **Type:** `TronAccount | AccountKey`
+- **Type:** `TronAccount | Address`
 
-The Account to hoist. Either a built [Account](/docs/accounts/intro), or a
-private key — `0x`-prefixed or bare hex — which is resolved to a local account
-for you.
+The account to hoist. Pass a Base58Check address for unsigned builds or a
+signing [Account](/docs/accounts/intro) for writes. Convert private keys with
+[`privateKeyToAccount`](/docs/accounts/privateKeyToAccount) first.
 
 ```ts twoslash
-import { createWalletClient, http } from '@tronweb3/tviem'
+import { createWalletClient, http, privateKeyToAccount } from '@tronweb3/tviem'
 import { mainnet } from '@tronweb3/tviem/chains'
 // ---cut---
 const walletClient = createWalletClient({
-  account: '0x0000000000000000000000000000000000000000000000000000000000000001', // [!code focus]
+  account: privateKeyToAccount(
+    '0x0000000000000000000000000000000000000000000000000000000000000001',
+  ),
   chain: mainnet,
   transport: http(),
 })
@@ -125,10 +127,6 @@ The [Transport](/docs/clients/transports/http) of the Client.
 - **Default:** `"Wallet Client"`
 
 ### pollingInterval (optional)
-
-- **Type:** `number`
-
-### cacheTime (optional)
 
 - **Type:** `number`
 

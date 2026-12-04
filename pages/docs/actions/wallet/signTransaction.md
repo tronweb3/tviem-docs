@@ -33,48 +33,24 @@ const unsigned = await walletClient.buildSendTrx({
 const signed = await walletClient.signTransaction({ transaction: unsigned })
 
 const { txid } = await walletClient.broadcastTransaction({
-  signedTransaction: signed,
+  transaction: signed,
 })
 ```
 
-## Signatures append
+## Signer and transaction owner
 
-`signTransaction` adds to the transaction's `signature` list rather than
-replacing it. That is what makes multi-signature work: pass the same transaction
-through several accounts in turn and each signature accumulates.
+The transaction owner signs with `signTransaction`. Use
+[`multiSign`](/docs/actions/wallet/multiSign) to add a signature from a
+different key authorized by an account permission.
 
-```ts twoslash
-<!--@include: ../../../../snippets/walletClient.ts-->
-// ---cut---
-const second = privateKeyToAccount(
-  '0x0000000000000000000000000000000000000000000000000000000000000002',
-)
+The action awaits signing accounts and checks the returned transaction with
+`txCheck`. The result must carry a signature and preserve each contract's
+owner address. These checks also apply to custom wallets that rebuild a
+transaction while signing.
 
-const unsigned = await walletClient.buildSendTrx({
-  to: 'TRecipientAccountDemoxxxxxxxxxxxxx',
-  amount: 1_000_000n,
-  permissionId: 2,
-})
-
-const once = await walletClient.signTransaction({ transaction: unsigned })
-const twice = await walletClient.signTransaction({
-  transaction: once,
-  account: second, // [!code focus]
-})
-```
-
-:::warning
-`0x…0002` is a placeholder. Never hard-code a real key — read it from an
-environment variable or a secrets manager, or keep it out of your process with
-[`toAccount`](/docs/accounts/toAccount).
-
-Holding both signers in one process, as this sample does for brevity, defeats
-the point of a multi-signature account. Real co-signers each hold their own key;
-only the partly-signed transaction moves between them.
-:::
-
-For the permission-aware version, use
-[`multiSign`](/docs/actions/wallet/multiSign).
+For the standalone private-key utility, import `signTransaction` from
+`@tronweb3/tviem/accounts` and pass `{ transaction, privateKey }`. The
+utility derives the expected owner from the private key.
 
 ## Returns
 
@@ -88,13 +64,16 @@ The transaction with one more signature attached.
 
 - **Type:** `SignableTransaction`
 
-The transaction to sign — freshly built, or already carrying signatures.
+The unsigned transaction to sign. Use
+[`multiSign`](/docs/actions/wallet/multiSign) to add a permissioned signature
+to a partly signed transaction.
 
 ### account (optional)
 
-- **Type:** `TronAccount | AccountKey`
+- **Type:** `TronAccount | Address`
 
-The signing account. Falls back to the Client's hoisted account.
+The signer. It must resolve to an account with `type: 'local'` and defaults
+to the Client's hoisted account.
 
 ## Related
 

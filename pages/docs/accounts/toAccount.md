@@ -1,13 +1,13 @@
 ---
-description: Create an Account from your own signing functions.
+description: Create an address-only account or connect a custom signer.
 title: toAccount
 ---
 
 # toAccount
 
-Creates an Account from a signing source you control — a browser wallet, a
-hardware device, an HSM, a remote signing service. The private key never enters
-your process.
+Pass a Base58Check address to identify a caller or transaction owner. Pass a
+custom signing source to connect a browser wallet, hardware device, HSM or
+remote signing service.
 
 ## Import
 
@@ -15,137 +15,70 @@ your process.
 import { toAccount } from '@tronweb3/tviem'
 ```
 
-## Usage
-
-Supply an address and the signing functions:
+## Custom signing source
 
 ```ts twoslash
-// @noErrors
-import { toAccount } from '@tronweb3/tviem'
-
-const account = toAccount({
-  address: 'TSenderAccountDemoxxxxxxxxxxxxxxxx',
-  signTransaction(transaction) {
-    // Hand off to your wallet / device, return the transaction with your
-    // signature appended.
-    return wallet.signTransaction(transaction)
-  },
-  signMessage({ message }) {
-    return wallet.signMessage(message)
-  },
-  signTypedData(typedData) {
-    return wallet.signTypedData(typedData)
-  },
-})
-```
-
-Then use it like any other Account:
-
-```ts twoslash
-// @noErrors
-import { createWalletClient, http, toAccount } from '@tronweb3/tviem'
-import { mainnet } from '@tronweb3/tviem/chains'
-
-const account = toAccount({ /* … */ })
+import { createWalletClient, http, toAccount, type TronCustomSource } from '@tronweb3/tviem'
+import { nile } from '@tronweb3/tviem/chains'
+declare const signer: TronCustomSource
 // ---cut---
-const walletClient = createWalletClient({
-  account,
-  chain: mainnet,
-  transport: http(),
+const account = toAccount({
+  address: signer.address,
+  publicKey: signer.publicKey,
+  signTransaction: (transaction) => signer.signTransaction(transaction),
+  signMessage: (parameters) => signer.signMessage(parameters),
+  signTypedData: (parameters) => signer.signTypedData(parameters),
 })
+
+const walletClient = createWalletClient({ account, chain: nile, transport: http() })
 
 await walletClient.sendTrx({
-  to: 'TRecipientAccountDemoxxxxxxxxxxxxx',
+  to: 'TDvSsdrNM5eeXNL3czpa6AxLDHZA9nwe9K',
   amount: 1_000_000n,
 })
 ```
 
-tviem builds the transaction, calls your `signTransaction`, and broadcasts what
-comes back.
+The three signing methods can return values directly or return promises.
+tviem waits for the signer, validates the returned transaction, then broadcasts
+it. See [Building a dApp](/docs/guides/dapp#connecting-a-wallet) for handling
+wallet rejections.
 
-## Private key shorthand
-
-`toAccount` also accepts a private key string, in which case it is exactly
-[`privateKeyToAccount`](/docs/accounts/privateKeyToAccount):
+## Address-only account
 
 ```ts twoslash
 import { toAccount } from '@tronweb3/tviem'
 
-const account = toAccount(
-  '0x0000000000000000000000000000000000000000000000000000000000000001',
-)
+const account = toAccount('TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC')
 ```
 
-:::warning
-This overload gives up the reason to reach for `toAccount`. Passing a key puts
-it back in your process, exactly like
-[`privateKeyToAccount`](/docs/accounts/privateKeyToAccount) — the signing source
-form above is the one that keeps the key somewhere you do not control.
-
-`0x…0001` is a placeholder. Never hard-code a real key; read it from an
-environment variable or a secrets manager.
-:::
+This account can identify the caller for reads and the owner for `build*`
+actions. Use [`privateKeyToAccount`](/docs/accounts/privateKeyToAccount)
+to create a signer from a private key.
 
 ## Returns
 
-`TronCustomAccount` when given a source object, `TronLocalAccount` when given a
-private key. The overload picks the right one, so the return type reflects what
-you actually passed.
+- `TronCustomAccount` with `type: 'local'` for a custom source.
+- `JsonRpcAccount` with `type: 'json-rpc'` for a Base58Check address.
 
-## Parameters
+## Custom source parameters
 
-### source.address
+| Member | Type | Purpose |
+| --- | --- | --- |
+| `address` | `Address` | Canonical Base58Check address. |
+| `publicKey` | `Hex` | Uncompressed public key, 65 bytes starting with `0x04`. |
+| `signTransaction` | `(transaction: SignableTransaction) => MaybePromise<SignableTransaction>` | Returns a signed transaction carrying the original owner addresses. |
+| `signMessage` | `(parameters: AccountSignMessageParameters) => MaybePromise<Hex>` | Returns a `0x`-prefixed 65-byte TIP-191 signature. |
+| `signTypedData` | `(parameters: AccountSignTypedDataParameters) => MaybePromise<Hex>` | Returns a `0x`-prefixed 65-byte TIP-712 signature. |
+| `multiSign` | `AccountMultiSignFn` (optional) | Co-signs a transaction for a permission ID. |
 
-- **Type:** `` `T${string}` ``
+`toAccount` accepts a plain object or a class instance and binds each signing
+method to that source so it keeps its `this`. It captures and validates the
+three required methods at construction. A missing or non-function method
+throws `InvalidParameterError` with a `param` such as
+`source.signTransaction`.
 
-The Base58Check address the signing source controls. tviem uses it as the
-transaction's `owner_address`; it does not verify that your signer actually
-holds it.
+Preserve existing signatures when co-signing a partly signed transaction.
+Actions that need a signer reject a `JsonRpcAccount` with
+`AccountTypeNotSupportedError`.
 
-### source.signTransaction
-
-- **Type:** `(transaction: SignableTransaction) => SignableTransaction`
-
-Signs a transaction. Your implementation should **append** to the transaction's
-`signature` list rather than replace it, so a partly-signed multi-signature
-transaction survives the round trip.
-
-### source.signMessage
-
-- **Type:** `({ message }) => Signature`
-
-Signs a message. `message` is a UTF-8 string or `{ raw }` for raw bytes.
-
-### source.signTypedData
-
-- **Type:** `(parameters) => Signature`
-
-Signs TIP-712 typed structured data.
-
-## Signing stays synchronous
-
-The account interface is synchronous. If your signer is async — most hardware
-and remote signers are — do the signing outside tviem and broadcast the result
-yourself:
-
-```ts twoslash
-// @noErrors
-import { walletClient } from './snippets/walletClient.js'
-declare const device: { sign: (tx: unknown) => Promise<any> }
-// ---cut---
-// 1. Build, without signing.
-const unsigned = await walletClient.buildSendTrx({
-  to: 'TRecipientAccountDemoxxxxxxxxxxxxx',
-  amount: 1_000_000n,
-})
-
-// 2. Sign wherever the key lives.
-const signed = await device.sign(unsigned)
-
-// 3. Broadcast.
-const { txid } = await walletClient.broadcastTransaction({
-  signedTransaction: signed,
-})
-```
-
-See [Build vs. Send](/docs/guides/build-vs-send) for the full pattern.
+See [Build vs. Send](/docs/guides/build-vs-send) for signing outside the client.

@@ -40,8 +40,6 @@ by the network's energy price, which you can read from
 <!--@include: ../../../../snippets/clients.ts-->
 <!--@include: ../../../../snippets/trc20Abi.ts-->
 // ---cut---
-import { getEnergyFee } from '@tronweb3/tviem'
-
 const energy = await publicClient.estimateEnergy({
   account,
   address: 'TTokenContractDemoxxxxxxxxxxxxxxxx',
@@ -51,7 +49,10 @@ const energy = await publicClient.estimateEnergy({
 })
 
 // SUN per unit of energy.
-const energyFee = getEnergyFee(await publicClient.getChainParameters())
+const { getEnergyFee: energyFee } = await publicClient.getChainParameters()
+if (energyFee === undefined || energyFee <= 0n) {
+  throw new Error('The node did not report a positive energy price')
+}
 
 // What the call costs if you have no staked energy at all.
 const worstCaseSun = energy * energyFee
@@ -65,8 +66,6 @@ Estimates are made against current state, and state moves. Add headroom:
 <!--@include: ../../../../snippets/clients.ts-->
 <!--@include: ../../../../snippets/trc20Abi.ts-->
 // ---cut---
-import { getEnergyFee } from '@tronweb3/tviem'
-
 const energy = await publicClient.estimateEnergy({
   account,
   address: 'TTokenContractDemoxxxxxxxxxxxxxxxx',
@@ -75,7 +74,10 @@ const energy = await publicClient.estimateEnergy({
   args: ['TRecipientAccountDemoxxxxxxxxxxxxx', 1_000_000n],
 })
 
-const energyFee = getEnergyFee(await publicClient.getChainParameters())
+const { getEnergyFee: energyFee } = await publicClient.getChainParameters()
+if (energyFee === undefined || energyFee <= 0n) {
+  throw new Error('The node did not report a positive energy price')
+}
 
 // 20% headroom.
 const feeLimit = (energy * energyFee * 120n) / 100n
@@ -85,7 +87,7 @@ await walletClient.writeContract({
   abi: trc20Abi,
   functionName: 'transfer',
   args: ['TRecipientAccountDemoxxxxxxxxxxxxx', 1_000_000n],
-  feeLimit, // [!code focus]
+  feeLimit: feeLimit > 0n ? feeLimit : undefined, // [!code focus]
 })
 ```
 
@@ -97,11 +99,13 @@ Takes the same call shape as
 
 ### account
 
-- **Type:** `TronAccount | AccountKey`
+- **Type:** `TronAccount | Address`
 
 The caller. Required unless the Client hoists an account — and a
 [Public Client](/docs/clients/public) cannot, so on one this is always required;
 without it the call throws `AccountNotFoundError`.
+Pass an account object or a Base58Check address. A hex caller address throws
+`InvalidAddressError` before the request. Use `toBase58` to convert it first.
 
 Energy cost depends on who calls — a first write to a storage slot
 costs more than an update, and the caller's own state decides that. Passing a
@@ -112,7 +116,9 @@ wrong transaction.
 
 - **Type:** `bigint`
 
-TRX to attach to the call, in SUN.
+TRX to attach to the call, in SUN. With a typed ABI, `callValue`,
+`callTokenValue` and `tokenId` accept values only for a `payable` function.
+For overloads, the `args` tuple determines which ABI item applies.
 
 ## Related
 

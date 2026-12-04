@@ -32,7 +32,7 @@ const block = await publicClient.getBlock({ blockNumber: 60_000_000n })
 | `transactions`   | `readonly unknown[]`| Transactions included                   |
 
 tviem verifies that the block it got back is the one you asked for, and throws
-`BlockTamperedError` if the height does not match.
+`BlockMismatchError` if the height does not match.
 
 ## Parameters
 
@@ -40,7 +40,8 @@ tviem verifies that the block it got back is the one you asked for, and throws
 
 - **Type:** `bigint | number`
 
-The block height to fetch. Both `bigint` and `number` are accepted.
+The block height to fetch. Both `bigint` and `number` are accepted. Passing
+`null` throws `InvalidParameterError` before the request.
 
 ### confirmed (optional)
 
@@ -64,7 +65,7 @@ const block = await publicClient.getBlock({
 | Error                  | When                                              |
 | ---------------------- | ------------------------------------------------- |
 | `BlockNotFoundError`   | The node returned an empty body — unknown block    |
-| `BlockTamperedError`   | The returned block is not at the requested height  |
+| `BlockMismatchError`   | The returned block is not at the requested height  |
 | `TronRpcError`         | The node returned a malformed block body           |
 
 ## Related

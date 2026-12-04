@@ -98,7 +98,10 @@ additions.
 
 ### account (optional)
 
-- **Type:** `TronAccount | AccountKey`
+- **Type:** `TronAccount | Address`
+
+Pass an account object or a Base58Check address. A string resolves to an
+address-only [account](/docs/accounts/intro) for builds and reads.
 
 ### key (optional)
 
@@ -111,9 +114,5 @@ additions.
 - **Default:** `"Base Client"`
 
 ### pollingInterval (optional)
-
-- **Type:** `number`
-
-### cacheTime (optional)
 
 - **Type:** `number`

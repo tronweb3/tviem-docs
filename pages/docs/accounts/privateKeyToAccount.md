@@ -55,7 +55,9 @@ A Local Account with `address`, `signTransaction`, `signMessage`,
 
 - **Type:** `Hex | string`
 
-A secp256k1 private key, `0x`-prefixed or bare hex. Both forms are accepted:
+A 32-byte secp256k1 private key. Bare hex and the `0x` or `0X` prefix are
+accepted, and surrounding whitespace is trimmed. Malformed or out-of-range
+keys throw `InvalidPrivateKeyError`.
 
 ```ts twoslash
 import { privateKeyToAccount } from '@tronweb3/tviem'

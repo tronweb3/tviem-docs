@@ -43,13 +43,18 @@ The same shape as
 [`getTransactionInfo`](/docs/actions/public/getTransactionInfo), but never
 `null` — the action waits until it exists.
 
+In RC.0, use `TransactionInfo` or `WaitForTransactionReceiptReturnType` in
+type annotations and test fixtures. The receipt includes required `id`,
+`blockNumber` and `status` fields.
+
 ## Parameters
 
 ### hash
 
 - **Type:** `string`
 
-The transaction id to wait on.
+The 64-digit hex transaction id to wait on, with an optional `0x` prefix.
+The receipt lookup sends it to the node as lowercase hex without the prefix.
 
 ### confirmed (optional)
 
@@ -86,7 +91,7 @@ Block depth to wait for, where the including block itself counts as the first
 confirmation: `head - receipt.blockNumber + 1 >= confirmations`.
 
 `1` returns as soon as the receipt is available. Each further confirmation costs
-one block of waiting.
+one block of waiting. The value must be a positive safe integer.
 
 ```ts twoslash
 <!--@include: ../../../../snippets/publicClient.ts-->
@@ -104,6 +109,32 @@ Block depth is only a proxy for irreversibility. With `confirmed: false` and
 counted from it — a reorg *after* packing is not re-checked while counting. For
 real finality use `confirmed: true`, where a SolidityNode receipt cannot reorg.
 :::
+
+### throwOnRevert (optional)
+
+- **Type:** `boolean`
+- **Default:** `false`
+
+Pass `true` to throw `TransactionRevertedError` when the transaction reverts.
+The error carries the full `receipt` and exposes its `reason` and `result`
+when available.
+
+### timeout (optional)
+
+- **Type:** `number`
+- **Default:** `90_000`
+
+Maximum time to wait in milliseconds. It must be finite and non-negative.
+Raise the budget when the transaction may take longer to land or solidify.
+
+### pollingInterval (optional)
+
+- **Type:** `number`
+- **Default:** the Client's `pollingInterval`
+
+A per-call interval in milliseconds. It must be finite and non-negative.
+Invalid `timeout`, `pollingInterval` and `confirmations` values throw
+`InvalidParameterError`, with `param` naming the field.
 
 ## Polling interval
 

@@ -7,8 +7,8 @@ The site is published at https://walletadapter.org/tviem/.
 
 ## Local development
 
-Use the Node.js version pinned in `.nvmrc`. With nvm, run `nvm install` to
-install and select it.
+The docs require Node.js 24.22.3 or later within 24.x, or 26.13.1 or later
+within 26.x. Run `nvm install` to use the version pinned in `.nvmrc`.
 
 ```bash
 pnpm install
@@ -20,7 +20,7 @@ pnpm dev
 `package.json` depends on the published package:
 
 ```json
-"@tronweb3/tviem": "^1.0.0-beta.1"
+"@tronweb3/tviem": "1.0.0-rc.0"
 ```
 
 To document changes that are not released yet, point the dependency at a

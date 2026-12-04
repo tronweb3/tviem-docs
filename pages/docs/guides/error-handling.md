@@ -39,7 +39,9 @@ if (receipt.status === 'reverted') {
 ```
 
 Treating a resolved promise as success is the most common bug in TRON client
-code. Always check `status`.
+code. Check `status` and use `revertReason` or `result` to report a failed
+execution. If you pass `throwOnRevert: true`, catch `TransactionRevertedError`
+and read its `receipt`, `reason` and `result`.
 
 ## Errors are typed
 
@@ -86,6 +88,40 @@ try {
 
 `BaseError` is the root of tviem's error hierarchy, so it catches everything
 tviem itself raises while letting genuine programming errors through.
+
+Validation failures use named errors such as `InvalidParameterError`,
+`InvalidPrivateKeyError` and `TransactionIntegrityError`. Use `instanceof`
+when you need a particular error's fields. For general handling,
+`BaseError.details` is optional.
+
+| Error | Structured fields |
+| --- | --- |
+| `InvalidParameterError` | `param`, including nested paths, and `reason` for type, format, range, unknown-field or conflict errors. |
+| `MissingFieldError` | `field`, such as `raw_data_hex` when a transaction has not been built. |
+| `TypedDataError` | Optional `path`, such as `Order.items[0].amount`. |
+| `PermissionError` | Optional `permissionId`, when a permission ID cannot be used. |
+| `TransactionIntegrityError` | Optional `field` for an inconsistency in the transaction itself. |
+
+Invalid string accounts throw `InvalidAddressError` with the input omitted
+from the message. When creating this error yourself, use `hideValue: true`
+to omit the value and `metaMessages` to supply your own guidance.
+
+## Contract reverts
+
+`readContract`, `triggerConstantContract` and `estimateEnergy` can throw
+`ContractFunctionRevertedError`. Include the contract's custom error items
+in the ABI to decode them.
+
+| Field | Meaning |
+| --- | --- |
+| `data` | Decoded `abiItem`, `args` and `errorName` for a known error. |
+| `raw` | Raw revert payload as hex when the node returned it. |
+| `reason` | Built-in `Error(string)` text, a panic description, or the node message when no payload is available. |
+| `signature` | Four-byte selector when the error could not be matched to the ABI. |
+
+A node response or signed transaction that does not match expectations can
+throw `BlockMismatchError` or `TransactionMismatchError`. A declined wallet
+signature can be reported as `UserRejectedRequestError` with code `4001`.
 
 ## The cause chain
 
@@ -161,13 +197,13 @@ number. Validate user input before it reaches the parser.
 
 ## Retries
 
-The [HTTP transport](/docs/clients/transports/http) already retries transient
-failures — three attempts by default, with exponential backoff. Do not layer
-your own retry loop on top of a write action: a broadcast that timed out may
-still have landed, and retrying it can send the transfer twice.
+The [HTTP transport](/docs/clients/transports/http) defaults to zero retries.
+With a positive `retryCount`, it retries transient failures with exponential
+backoff. A definitive node rejection is thrown immediately.
 
-If you need to retry a write, check first whether the original transaction id
-made it:
+After a broadcast timeout, check the original transaction ID before building
+a replacement. A `null` result can also mean the transaction has yet to
+propagate to the node you queried.
 
 ```ts twoslash
 <!--@include: ../../../snippets/publicClient.ts-->
@@ -176,6 +212,6 @@ declare const txID: string
 
 const existing = await publicClient.getTransaction({ hash: txID })
 if (existing === null) {
-  // Safe to rebuild and resend.
+  // Keep tracking the original transaction ID before building a replacement.
 }
 ```

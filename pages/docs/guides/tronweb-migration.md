@@ -124,7 +124,7 @@ const unsigned = await walletClient.buildSendTrx({
 })
 const signed = await walletClient.signTransaction({ transaction: unsigned })
 const result = await walletClient.broadcastTransaction({
-  signedTransaction: signed,
+  transaction: signed,
 })
 ```
 
@@ -221,10 +221,9 @@ const balance = await contract.read.balanceOf(
 | —                                | [`toEvm(address)`](/docs/utilities/address)         |
 | —                                | [`isAddressEqual(a, b)`](/docs/utilities/address)   |
 
-`isAddress` in tviem is a **type guard**, so it narrows `string` to
-`` `T${string}` `` — which is what every action's `address` parameter requires.
-That is the boundary where untrusted input becomes usable. See
-[Addresses](/docs/guides/addresses).
+In strict mode, `isAddress` narrows `string` to Base58Check `Address` for
+parameters such as `getBalance.address`. ABI `address` arguments use
+`AddressInput` and also accept TRON hex and EVM hex. See [Addresses](/docs/guides/addresses).
 
 ## Units
 

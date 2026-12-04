@@ -30,15 +30,15 @@ import { withBase } from 'vitepress'
   :::code-group
 
   ```bash [npm]
-  npm i @tronweb3/tviem
+  npm i @tronweb3/tviem@1.0.0-rc.0
   ```
 
   ```bash [pnpm]
-  pnpm i @tronweb3/tviem
+  pnpm i @tronweb3/tviem@1.0.0-rc.0
   ```
 
   ```bash [bun]
-  bun i @tronweb3/tviem
+  bun i @tronweb3/tviem@1.0.0-rc.0
   ```
 
   :::
