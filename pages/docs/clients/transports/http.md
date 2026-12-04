@@ -47,6 +47,12 @@ The FullNode base URL. An explicit URL also serves as the default for the
 SolidityNode and event service. Without an explicit URL, tviem uses the
 entries on the chain.
 
+The transport appends paths starting with `/` directly to the selected node's
+base URL, including its path prefix. For example, `/jsonrpc` with
+`https://gateway.example/node` resolves to `https://gateway.example/node/jsonrpc`.
+A path such as `getnowblock` gets the node's REST prefix, `/wallet/` for a
+FullNode or `/walletsolidity/` for a SolidityNode.
+
 ### apiKey (optional)
 
 - **Type:** `string`

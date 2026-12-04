@@ -122,9 +122,11 @@ const address = publicKeyToAddress(publicKey)
 //    ^?
 ```
 
-Accepts a 65-byte key beginning with `0x04`, or its 64-byte `x || y` body.
-Either can be provided as hex or a `Uint8Array`. An unsupported key length
-or a wrong prefix on a 65-byte key throws `InvalidParameterError`.
+Accepts a 65-byte uncompressed key beginning with `0x04`, or its 64-byte
+`x || y` body, as `0x`-prefixed hex or a `Uint8Array`. An unsupported length, an
+incorrect prefix on a 65-byte key, or an invalid secp256k1 curve point throws
+`InvalidParameterError` with `param` set to `'publicKey'` and `reason` set to
+`'format'`.
 
 ## privateKeyToAddress
 
