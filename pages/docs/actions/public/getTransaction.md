@@ -64,8 +64,9 @@ transactions with `bigint` inputs for serialization.
 
 - **Type:** `string`
 
-The transaction id — 64 hex characters, no `0x` prefix. This is the `txID`
-returned by write actions like [`sendTrx`](/docs/actions/wallet/sendTrx).
+The 64-digit hex transaction id, with an optional `0x` prefix. tviem sends it
+to the node as lowercase hex without the prefix. Use the `txID` returned by
+write actions such as [`sendTrx`](/docs/actions/wallet/sendTrx).
 
 ### confirmed (optional)
 

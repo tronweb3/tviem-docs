@@ -53,7 +53,8 @@ type annotations and test fixtures. The receipt includes required `id`,
 
 - **Type:** `string`
 
-The transaction id to wait on.
+The 64-digit hex transaction id to wait on, with an optional `0x` prefix.
+The receipt lookup sends it to the node as lowercase hex without the prefix.
 
 ### confirmed (optional)
 

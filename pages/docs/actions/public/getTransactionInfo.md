@@ -116,7 +116,8 @@ const transfers = parseEventLogs({
 
 - **Type:** `string`
 
-The transaction id — 64 hex characters, no `0x` prefix.
+The 64-digit hex transaction id, with an optional `0x` prefix. tviem sends it
+to the node as lowercase hex without the prefix.
 
 ### confirmed (optional)
 
