@@ -102,9 +102,10 @@ const logs = await publicClient.getLogs({
 })
 ```
 
-Only **indexed** inputs can be filtered — they are what becomes a topic. In the
-TRC-20 `Transfer` event `from` and `to` are indexed; `value` is not, so it can
-be read from a decoded log but not filtered on.
+Use the names of indexed inputs as filter keys. A key that names an unindexed
+input or an unknown field throws `InvalidParameterError` with
+`reason: 'unknown-field'`. For a TRC-20 `Transfer` event, `from` and `to` are
+filter keys and `value` is available on decoded logs.
 
 ### strict (optional)
 
