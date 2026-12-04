@@ -78,13 +78,15 @@ need declaring.
 
 - **Type:** `string`
 
-Which struct in `types` is being signed. Narrowed to the keys you declared:
+Use a struct name from `types`, or `'EIP712Domain'` to sign the domain alone.
+The SDK's local signer validates `primaryType` at runtime. The example below
+type-checks and throws `InvalidPrimaryTypeError` when run because `Trade` is
+missing from `types`.
 
 ```ts twoslash
-// @errors: 2322 2353 2561
 <!--@include: ../../../../snippets/walletClient.ts-->
 // ---cut---
-const signature = await walletClient.signTypedData({
+await walletClient.signTypedData({
   domain: { name: 'Example dApp' },
   types: {
     Order: [{ name: 'amount', type: 'uint256' }],
@@ -96,19 +98,18 @@ const signature = await walletClient.signTypedData({
 
 ### message
 
-- **Type:** inferred from `types` and `primaryType`
+- **Type:** `Record<string, unknown>`
 
-The value being signed, typed from the struct definition.
+Provide the values declared by the selected struct. The SDK's local signer
+validates those values at runtime. Omit `message` for a domain-only signature.
 
-Note that `address` fields here are **EVM-form** (`0x…`) — TIP-712 encoding
-follows EIP-712's type system, so it uses the 20-byte address form rather than
-Base58Check. Convert with [`toEvm`](/docs/utilities/address):
+For `address` fields, pass Base58Check, TRON hex (`41…`), or EVM hex (`0x…`).
+The local signer converts the address to its 20-byte EVM form for TIP-712
+encoding.
 
 ```ts twoslash
 <!--@include: ../../../../snippets/walletClient.ts-->
 // ---cut---
-import { toEvm } from '@tronweb3/tviem'
-
 const signature = await walletClient.signTypedData({
   domain: { name: 'Example dApp', chainId: walletClient.chain.id },
   types: {
@@ -119,7 +120,7 @@ const signature = await walletClient.signTypedData({
   },
   primaryType: 'Order',
   message: {
-    maker: toEvm('TSenderAccountDemoxxxxxxxxxxxxxxxx'), // [!code focus]
+    maker: walletClient.account.address, // [!code focus]
     amount: 1_000_000n,
   },
 })

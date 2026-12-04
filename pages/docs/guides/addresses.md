@@ -61,25 +61,23 @@ const balance = await publicClient.readContract({
 })
 ```
 
-## Where you still need the other forms
+## TIP-712 typed data
 
-### TIP-712 typed data
-
-TIP-712 follows EIP-712's type system, so an `address` field there is the
-20-byte EVM form. Convert explicitly:
+Pass Base58Check directly for a TIP-712 `address` field. The SDK's local
+signer converts it to the 20-byte EVM form when encoding the message.
 
 ```ts twoslash
 <!--@include: ../../../snippets/walletClient.ts-->
 // ---cut---
-import { toEvm } from '@tronweb3/tviem'
-
 await walletClient.signTypedData({
   domain: { name: 'Example', chainId: walletClient.chain.id },
   types: { Order: [{ name: 'maker', type: 'address' }] },
   primaryType: 'Order',
-  message: { maker: toEvm('TSenderAccountDemoxxxxxxxxxxxxxxxx') }, // [!code focus]
+  message: { maker: walletClient.account.address }, // [!code focus]
 })
 ```
+
+## Where you still need the other forms
 
 ### Comparing against contract storage
 
